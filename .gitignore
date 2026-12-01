@@ -14,3 +14,4 @@ gsq_cuda/*.exp
 
 # Kodak test set (download with get_kodak.sh; not ours to publish)
 kodak/
+gsimg/*.dll

@@ -179,7 +179,7 @@ def put_ints(enc, vals):
             cands.append((2 + sh, nb))
     best = None
     for mode, size in cands:
-        t = Encoder()
+        t = type(enc)()
         _put_mode(t, u, mode, size)
         n = len(t.finish())
         if best is None or n < best[0]:
@@ -208,3 +208,135 @@ def get_ints(dec, n, head):
         v = 0 if k == 0 else (1 << (k - 1)) | (dec.raw(k - 1) if k > 1 else 0)
         out[i] = v + lo
     return out
+
+
+
+# ---- native twin (gsimg/ac_native.cpp) -------------------------------------
+# Same bitstream as the Python classes above, much faster.
+# GSQ_NATIVE_AC=0 forces the Python coder.
+import ctypes as _ct
+import os as _os
+from pathlib import Path as _Path
+
+_DLL = _Path(__file__).with_name("ac_native.dll")
+_lib = None
+if _os.environ.get("GSQ_NATIVE_AC", "1") != "0" and _DLL.exists():
+    try:
+        _lib = _ct.CDLL(str(_DLL))
+        _P, _I, _V = _ct.c_void_p, _ct.c_int64, _ct.c_int
+        for _name, _res, _args in [
+                ("ac_enc_new", _P, []), ("ac_enc_free", None, [_P]),
+                ("ac_enc_put", None, [_P, _P, _I, _V, _I]), ("ac_enc_raw", None, [_P, _ct.c_uint64, _V]),
+                ("ac_enc_raw_many", None, [_P, _P, _P, _I]), ("ac_trial_size", _I, [_P, _I, _V, _I]),
+                ("ac_enc_finish", _I, [_P]), ("ac_enc_copy", None, [_P, _P]),
+                ("ac_dec_new", _P, [_ct.c_char_p, _I]), ("ac_dec_free", None, [_P]),
+                ("ac_dec_get", None, [_P, _P, _I, _V, _I, _I]), ("ac_dec_raw", _ct.c_uint64, [_P, _V]),
+                ("ac_dec_raw_many", None, [_P, _P, _P, _I])]:
+            _fn = getattr(_lib, _name)
+            _fn.restype, _fn.argtypes = _res, _args
+    except (OSError, AttributeError):
+        _lib = None
+
+NATIVE = _lib is not None
+PyEncoder, PyDecoder, py_put_ints, py_get_ints = Encoder, Decoder, put_ints, get_ints
+
+
+def _arr(a):
+    return np.ascontiguousarray(a, np.int64)
+
+
+class NativeEncoder:
+    def __init__(self):
+        self.h = _lib.ac_enc_new()
+
+    def __del__(self):
+        if getattr(self, "h", None):
+            _lib.ac_enc_free(self.h)
+            self.h = None
+
+    def raw(self, v, k):
+        _lib.ac_enc_raw(self.h, int(v), int(k))
+
+    def raw_many(self, v, k):
+        v, k = _arr(v), _arr(k)
+        _lib.ac_enc_raw_many(self.h, v.ctypes.data, k.ctypes.data, len(v))
+
+    def finish(self):
+        out = np.empty(_lib.ac_enc_finish(self.h), np.uint8)
+        _lib.ac_enc_copy(self.h, out.ctypes.data)
+        return out.tobytes()
+
+
+class NativeDecoder:
+    def __init__(self, data):
+        self.h = _lib.ac_dec_new(bytes(data), len(data))
+
+    def __del__(self):
+        if getattr(self, "h", None):
+            _lib.ac_dec_free(self.h)
+            self.h = None
+
+    def raw(self, k):
+        return int(_lib.ac_dec_raw(self.h, int(k)))
+
+    def raw_many(self, k):
+        k = _arr(k)
+        out = np.empty(len(k), np.int64)
+        _lib.ac_dec_raw_many(self.h, k.ctypes.data, out.ctypes.data, len(k))
+        return out
+
+
+def _native_put_ints(enc, vals):
+    vals = _arr(vals)
+    if vals.size == 0:
+        return (0, 0, 1)
+    lo = int(vals.min())
+    a = int(vals.max()) - lo + 1
+    u = _arr(vals - lo)
+    p, n = u.ctypes.data, len(u)
+    if a <= 64:
+        mode, size = 0, a
+    else:
+        cands = [(1, 64)] + ([(0, a)] if a <= BUCKET_MAX else [])
+        for sh in range(1, 6):
+            nb = ((a - 1) >> sh) + 1
+            if 8 <= nb <= BUCKET_MAX:
+                cands.append((2 + sh, nb))
+        best = None
+        for m_, s_ in cands:
+            sz = _lib.ac_trial_size(p, n, m_, s_)
+            if best is None or sz < best[0]:
+                best = (sz, m_, s_)
+        _, mode, size = best
+    _lib.ac_enc_put(enc.h, p, n, mode, size)
+    return (mode, lo, size)
+
+
+def _native_get_ints(dec, n, head):
+    mode, lo, a = head
+    out = np.empty(n, np.int64)
+    _lib.ac_dec_get(dec.h, out.ctypes.data, n, mode, a, lo)
+    return out
+
+
+def _put_ints(enc, vals):
+    return _native_put_ints(enc, vals) if isinstance(enc, NativeEncoder) else py_put_ints(enc, vals)
+
+
+def _get_ints(dec, n, head):
+    return _native_get_ints(dec, n, head) if isinstance(dec, NativeDecoder) else py_get_ints(dec, n, head)
+
+
+def _py_raw_many_enc(self, v, k):
+    for vi, ki in zip(np.asarray(v).tolist(), np.asarray(k).tolist()):
+        self.raw(vi, ki)
+
+
+def _py_raw_many_dec(self, k):
+    return np.array([self.raw(ki) for ki in np.asarray(k).tolist()], np.int64)
+
+
+PyEncoder.raw_many, PyDecoder.raw_many = _py_raw_many_enc, _py_raw_many_dec
+put_ints, get_ints = _put_ints, _get_ints
+if NATIVE:
+    Encoder, Decoder = NativeEncoder, NativeDecoder

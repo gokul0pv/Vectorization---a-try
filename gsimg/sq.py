@@ -436,9 +436,7 @@ def encode(q, compact=True):
         base = np.round((q.base.clamp(-0.5, 1.5).cpu().numpy() + 0.5) * BASE_S).astype(np.int64).reshape(-1)
         enc = ac.Encoder()
         heads = [ac.put_ints(enc, c) for c in [base, counts, dx, yin] + _attr_cols(sym, steps, q.aref, q.G)]
-        for (fx, fy), ei in zip(frac.tolist(), e.tolist()):
-            enc.raw(fx, ei)
-            enc.raw(fy, ei)
+        enc.raw_many(frac.reshape(-1), np.repeat(e, 2))
         flags = int(q.beta) | (2 if adaptive else 0) | (4 if q.sym else 0) | (8 if q.has_boxes else 0)
         extra = b""
         if q.sym:
@@ -456,9 +454,7 @@ def encode(q, compact=True):
             cols = [np.bincount(owner, minlength=P)] + _attr_cols(psym, steps, q.aref, q.G)
             cols += [pcoarse[:, 0], pcoarse[:, 1]] + _copy_cols(cp, oq)
             heads += [ac.put_ints(enc, c) for c in cols]
-            for (fx, fy), ei in zip(pfrac.tolist(), ep.tolist()):
-                enc.raw(fx, ei)
-                enc.raw(fy, ei)
+            enc.raw_many(pfrac.reshape(-1), np.repeat(ep, 2))
             extra = struct.pack("<HIB", P, len(cp), COPY_E)
         if q.has_boxes:
             bx = q.boxes.cpu().numpy()
@@ -512,7 +508,7 @@ def decode(buf, device="cuda"):
     symv = sym.astype(np.float64)
     symv[:, :3] *= mult[:, None]
     e = pos_exp(symv, steps, np.float32(k))
-    frac = np.array([(dec.raw(ei), dec.raw(ei)) for ei in e.tolist()], np.int64).reshape(N, 2)
+    frac = dec.raw_many(np.repeat(e, 2)).reshape(N, 2)
     band = np.repeat(np.arange(nb), counts)
     starts = np.r_[0, np.cumsum(counts)[:-1]]
     cx = np.empty(N, np.int64)
@@ -533,7 +529,7 @@ def decode(buf, device="cuda"):
         cproto = ac.get_ints(dec, C, heads[hi]); hi += 1
         dy = ac.get_ints(dec, C, heads[hi]); hi += 1
         cxq = ac.get_ints(dec, C, heads[hi]); hi += 1
-        pfrac = np.array([(dec.raw(ei), dec.raw(ei)) for ei in ep.tolist()], np.int64).reshape(npb, 2)
+        pfrac = dec.raw_many(np.repeat(ep, 2)).reshape(npb, 2)
         oy = np.cumsum(dy)
         ox = cxq.copy()
         for i in range(1, C):
