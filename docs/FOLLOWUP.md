@@ -14,7 +14,7 @@
 
 ## Compact headers and encoder time
 
-GSQ5 has the GSQ4 arithmetic payload. Each seven-byte column header becomes two base-128 unsigned integers containing mode and alphabet size, then the ZigZag-encoded minimum. `bench.py --compact` opts in. The encoder's ordinary output is GSQ4. A caller with an existing GSQ4 byte string can use `gsimg.sq.compact_headers` to repack it directly.
+GSQ5 has the GSQ4 arithmetic payload. Each seven-byte column header becomes two base-128 unsigned integers containing mode and alphabet size, then the ZigZag-encoded minimum. GSQ5 has since become the default encoder output (`bench.py --gsq4` writes the old layout). A caller with an existing GSQ4 byte string can use `gsimg.sq.compact_headers` to repack it directly.
 
 Python decoded GSQ4 and GSQ5 to identical tensors on six cases covering photos, art, Beta blobs, boxes and symbols. On the same cases the C++ and Rust viewers rendered the two versions to identical pixels at 1× and 4×. Native and Python renders at 1× were within one 8-bit level. The size sweep used 52 layered screenshot outputs, four committed samples and all 24 Kodak outputs.
 

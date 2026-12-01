@@ -44,7 +44,7 @@ Then come the learned steps and one 7-byte header per coded column, then the ari
 
 ### File format `GSQ5`
 
-`GSQ5` replaces the seven-byte column headers in `GSQ4` with pairs of unsigned LEB128 integers. The first is `((alphabet_size - 1) << 3) | mode`. For mode 1, write `1` and infer an alphabet size of 64. The second is the minimum encoded with signed 32-bit ZigZag. The arithmetic-coded body and all other fields use the GSQ4 layout. Pass `--compact` to `bench.py` to produce GSQ5 files. All three updated decoders accept it.
+`GSQ5` replaces the seven-byte column headers in `GSQ4` with pairs of unsigned LEB128 integers. The first is `((alphabet_size - 1) << 3) | mode`. For mode 1, write `1` and infer an alphabet size of 64. The second is the minimum encoded with signed 32-bit ZigZag. The arithmetic-coded body and all other fields use the GSQ4 layout. GSQ5 is the default encoder output; pass `--gsq4` to `bench.py` (or `compact=False` to `sq.encode`) for the old layout. All three updated decoders accept it.
 
 ## Run
 

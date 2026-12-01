@@ -78,7 +78,7 @@ def verify():
     q = sq.SQ(gauss_model.GaussImage(small, 12))
     with torch.no_grad():
         q.lat[:, 3:6].normal_(0, 0.1)
-    legacy = sq.encode(q)
+    legacy = sq.encode(q, compact=False)
     assert sq.encode(q, compact=True) == sq.compact_headers(legacy)
 
     rust = ROOT / "gsq_rs" / "target" / "release" / "gsq_view.exe"

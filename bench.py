@@ -116,10 +116,10 @@ def main():
     ap.add_argument("--tag", default="run")
     ap.add_argument("--beta", action="store_true", help="Beta blobs (sharpness k per blob, GSQ4)")
     ap.add_argument("--symbols", action="store_true", help="layers: boxes (panels, bars, lines) + symbols (repeated text, icons)")
-    ap.add_argument("--compact", action="store_true", help="write GSQ5 compact column headers")
+    ap.add_argument("--gsq4", action="store_true", help="write legacy GSQ4 (7-byte column headers) instead of GSQ5")
     a = ap.parse_args()
-    if a.compact and a.mode != "sq":
-        ap.error("--compact requires --mode sq")
+    if a.gsq4 and a.mode != "sq":
+        ap.error("--gsq4 requires --mode sq")
     OUT.mkdir(exist_ok=True)
     res = OUT / f"results_{a.tag}.json"
     rows = []
@@ -144,12 +144,12 @@ def main():
                 t0 = time.time()
                 if a.mode == "sq":
                     q = sq.train(m, tgt, lam, k=a.k, log=print)
-                    buf, dec, ext = sq.encode(q, compact=a.compact), sq.decode, "gsq"
+                    buf, dec, ext = sq.encode(q, compact=not a.gsq4), sq.decode, "gsq"
                 else:
                     q = codec.quantize(m, tgt, 1, 1, 1500, log=print)
                     buf, dec, ext = codec.encode(q), codec.decode, "gsi"
                 t_enc = time.time() - t0
-                stem = f"{name}_{N}_{a.mode}{'' if lam is None else f'_{lam}'}{'_beta' if a.beta else ''}{'_sym' if a.symbols else ''}{'_compact' if a.compact else ''}"
+                stem = f"{name}_{N}_{a.mode}{'' if lam is None else f'_{lam}'}{'_beta' if a.beta else ''}{'_sym' if a.symbols else ''}{'_gsq4' if a.gsq4 else ''}"
                 (OUT / f"{stem}.{ext}").write_bytes(buf)
                 t1 = time.time()
                 d = dec(buf)

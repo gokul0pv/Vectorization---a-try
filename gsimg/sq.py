@@ -398,7 +398,7 @@ def compact_headers(buf):
     return MAGIC_COMPACT + buf[4:offset] + _pack_heads(heads, compact=True) + buf[body:]
 
 
-def encode(q, compact=False):
+def encode(q, compact=True):
     with torch.no_grad():
         N, R, W, H = q.nf, q.R, q.W, q.H
         device_steps = q.logstep.exp().float()
