@@ -206,3 +206,67 @@ __declspec(dllexport) void ac_dec_raw_many(void* d, const int64_t* k, int64_t* o
     for (int64_t i = 0; i < n; ++i) out[i] = int64_t(p->raw(int(k[i])));
 }
 }
+
+// ---- residual DCT coefficients (gsimg/resid.py, GSR2) -----------------------
+// q: nb blocks x 64 coefficients, each block in zigzag order, blocks in raster
+// order (bw per row). act: per-block base-activity bucket 0..5. Each
+// coefficient's magnitude (0..14, 15 = escape) is coded with an adaptive model
+// chosen by band (4) x activity (6) x nonzeros already coded in the block
+// (0, 1, 2+) x |same coefficient| in the left + upper blocks (0, 1, 2+); the
+// escape remainder is Exp-Golomb in raw bits, the sign a raw bit.
+namespace {
+constexpr int RC_ALPHA = 16, RC_NCTX = 4 * 6 * 3 * 3;
+inline int rc_ctx(int band, int act, int nzb, int64_t nbr) {
+    return ((band * 6 + act) * 3 + nzb) * 3 + int(nbr < 2 ? nbr : 2);
+}
+inline int64_t iabs(int64_t v) { return v < 0 ? -v : v; }
+}
+
+extern "C" {
+__declspec(dllexport) void rc_put(void* e, const int64_t* q, int64_t nb, int64_t bw, const int32_t* act, const int32_t* band) {
+    Enc* p = static_cast<Enc*>(e);
+    std::vector<Model> m;
+    m.reserve(RC_NCTX);
+    for (int i = 0; i < RC_NCTX; ++i) m.emplace_back(RC_ALPHA);
+    for (int64_t b = 0; b < nb; ++b) {
+        const int64_t* blk = q + b * 64;
+        int nz = 0;
+        for (int k = 0; k < 64; ++k) {
+            int64_t nbr = (b % bw ? iabs(q[(b - 1) * 64 + k]) : 0) + (b >= bw ? iabs(q[(b - bw) * 64 + k]) : 0);
+            int64_t v = blk[k], a = iabs(v);
+            p->sym(m[size_t(rc_ctx(band[k], act[b], nz < 2 ? nz : 2, nbr))], a < 15 ? a : 15);
+            if (a >= 15) {          // Exp-Golomb of a - 15
+                uint64_t x = uint64_t(a - 15) + 1;
+                int n = 0;
+                while ((x >> (n + 1)) != 0) ++n;
+                p->raw(0, n);
+                p->raw(x, n + 1);
+            }
+            if (a) { p->raw(v < 0 ? 1 : 0, 1); ++nz; }
+        }
+    }
+}
+__declspec(dllexport) void rc_get(void* d, int64_t* q, int64_t nb, int64_t bw, const int32_t* act, const int32_t* band) {
+    Dec* p = static_cast<Dec*>(d);
+    std::vector<Model> m;
+    m.reserve(RC_NCTX);
+    for (int i = 0; i < RC_NCTX; ++i) m.emplace_back(RC_ALPHA);
+    for (int64_t b = 0; b < nb; ++b) {
+        int64_t* blk = q + b * 64;
+        int nz = 0;
+        for (int k = 0; k < 64; ++k) {
+            int64_t nbr = (b % bw ? iabs(q[(b - 1) * 64 + k]) : 0) + (b >= bw ? iabs(q[(b - bw) * 64 + k]) : 0);
+            int64_t a = p->sym(m[size_t(rc_ctx(band[k], act[b], nz < 2 ? nz : 2, nbr))]);
+            if (a == 15) {
+                int n = 0;
+                while (p->raw(1) == 0) ++n;
+                uint64_t x = (1ull << n) | (n ? p->raw(n) : 0);
+                a = 15 + int64_t(x) - 1;
+            }
+            int64_t v = a;
+            if (a) { if (p->raw(1)) v = -a; ++nz; }
+            blk[k] = v;
+        }
+    }
+}
+}

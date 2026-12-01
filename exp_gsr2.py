@@ -1,0 +1,62 @@
+"""Real GSR2 files (gsimg/resid.py) on all 24 Kodak pictures: for each base
+(none, 1,600 or 8,000 blobs) and residual step, write the file, decode it,
+check the decoded picture is exactly the encoder's, and score it. The
+upper envelope over bases (the encoder's choice) is compared with AVIF
+(best of 4:2:0 and 4:4:4) and JPEG XL (effort 7) by BD-rate.
+usage: python exp_gsr2.py"""
+import json
+import math
+
+import numpy as np
+from PIL import Image
+
+from bench import OUT, ROOT, curve
+from exp_hybrid import bd_rate, envelope
+from gsimg import resid, sq
+
+STEPS = (1.6, 2.4, 3.5, 5.0, 7.0, 10.0, 14.0, 20.0, 28.0, 40.0)
+BASES = {"none": None, "1600": "{}_1600_research.gsq", "8000": "{}_8000_sq_0.2.gsq"}
+
+
+def main():
+    rows, sums = [], []
+    work = OUT / "gsr2"
+    work.mkdir(exist_ok=True)
+    for path in sorted((ROOT / "kodak").glob("kodim*.png")):
+        name = path.stem
+        im = Image.open(path).convert("RGB")
+        img = np.asarray(im)
+        pts = {}
+        for label, pat in BASES.items():
+            g = b""
+            if pat:
+                g = (OUT / pat.format(name)).read_bytes()
+                if g[:4] == sq.MAGIC:
+                    g = sq.compact_headers(g)
+            pts[label] = []
+            for step in STEPS:
+                buf, rec = resid.encode(img, g, step)
+                dec = resid.decode(buf)
+                assert np.array_equal(dec, rec), (name, label, step)
+                p = 10 * math.log10(255 ** 2 / max(((dec.astype(np.float64) - img) ** 2).mean(), 1e-12))
+                pts[label].append((len(buf), p))
+                if label == "8000" and step == 7.0:
+                    (work / f"{name}.gsr").write_bytes(buf)
+        best = envelope([p for v in pts.values() for p in v])
+        avif = envelope([(b, p) for b, p, _ in curve(im, "AVIF")])
+        jxl = envelope([(b, p) for b, p, _ in curve(im, "JXL")])
+        r = dict(image=name, best_vs_avif=bd_rate(avif, best), best_vs_jxl=bd_rate(jxl, best),
+                 per_base_vs_avif={k: bd_rate(avif, envelope(v)) for k, v in pts.items()},
+                 points={k: [(b, round(p, 3)) for b, p in v] for k, v in pts.items()})
+        rows.append(r)
+        sums.append([r["best_vs_avif"], r["best_vs_jxl"]])
+        print(f"{name}: real files, best base vs AVIF {r['best_vs_avif']:+6.1f}% | vs JPEG XL {r['best_vs_jxl']:+6.1f}%",
+              flush=True)
+    m = np.mean(np.array(sums, float), 0)
+    print(f"mean over {len(rows)}: vs AVIF {m[0]:+.1f}%, vs JPEG XL {m[1]:+.1f}%; "
+          f"beats AVIF on {sum(r['best_vs_avif'] < 0 for r in rows)}, JPEG XL on {sum(r['best_vs_jxl'] < 0 for r in rows)}")
+    (ROOT / "results" / "gsr2_kodak.json").write_text(json.dumps(rows, indent=1) + "\n")
+
+
+if __name__ == "__main__":
+    main()

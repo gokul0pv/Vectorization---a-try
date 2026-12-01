@@ -1,0 +1,266 @@
+[
+ {
+  "image": "kodim01",
+  "best_vs_avif": 12.708078560871549,
+  "best_vs_jxl": 4.575017104774726,
+  "none_vs_avif": 9.400934950512084,
+  "bases_on_envelope": [
+   "1600",
+   "8000",
+   "none"
+  ]
+ },
+ {
+  "image": "kodim02",
+  "best_vs_avif": 12.763901220090212,
+  "best_vs_jxl": -12.600440618865749,
+  "none_vs_avif": 24.745828262134715,
+  "bases_on_envelope": [
+   "1600",
+   "8000",
+   "none"
+  ]
+ },
+ {
+  "image": "kodim03",
+  "best_vs_avif": 18.842097722703244,
+  "best_vs_jxl": -22.36978436710234,
+  "none_vs_avif": 32.737538326193686,
+  "bases_on_envelope": [
+   "1600",
+   "8000",
+   "none"
+  ]
+ },
+ {
+  "image": "kodim04",
+  "best_vs_avif": 15.870307116765247,
+  "best_vs_jxl": 1.6633748769289802,
+  "none_vs_avif": 29.523557529387222,
+  "bases_on_envelope": [
+   "1600",
+   "8000",
+   "none"
+  ]
+ },
+ {
+  "image": "kodim05",
+  "best_vs_avif": 15.111466059512546,
+  "best_vs_jxl": -3.638638687050244,
+  "none_vs_avif": 14.550522439629177,
+  "bases_on_envelope": [
+   "1600",
+   "8000",
+   "none"
+  ]
+ },
+ {
+  "image": "kodim06",
+  "best_vs_avif": 9.59468137337678,
+  "best_vs_jxl": 6.777162245195822,
+  "none_vs_avif": 9.643949424378494,
+  "bases_on_envelope": [
+   "1600",
+   "8000",
+   "none"
+  ]
+ },
+ {
+  "image": "kodim07",
+  "best_vs_avif": 25.953204783322548,
+  "best_vs_jxl": -3.7192377147224787,
+  "none_vs_avif": 28.85149090485384,
+  "bases_on_envelope": [
+   "1600",
+   "8000",
+   "none"
+  ]
+ },
+ {
+  "image": "kodim08",
+  "best_vs_avif": 18.098985607553185,
+  "best_vs_jxl": 6.466638047433126,
+  "none_vs_avif": 14.12675260418872,
+  "bases_on_envelope": [
+   "1600",
+   "8000",
+   "none"
+  ]
+ },
+ {
+  "image": "kodim09",
+  "best_vs_avif": 12.501485102388909,
+  "best_vs_jxl": 1.891042429918488,
+  "none_vs_avif": 13.702476286393184,
+  "bases_on_envelope": [
+   "1600",
+   "8000",
+   "none"
+  ]
+ },
+ {
+  "image": "kodim10",
+  "best_vs_avif": 11.674765536717091,
+  "best_vs_jxl": 0.3839027692218222,
+  "none_vs_avif": 18.237223457467167,
+  "bases_on_envelope": [
+   "1600",
+   "8000",
+   "none"
+  ]
+ },
+ {
+  "image": "kodim11",
+  "best_vs_avif": 13.100552626379347,
+  "best_vs_jxl": 5.589987631427085,
+  "none_vs_avif": 10.69844945621703,
+  "bases_on_envelope": [
+   "1600",
+   "8000",
+   "none"
+  ]
+ },
+ {
+  "image": "kodim12",
+  "best_vs_avif": 17.74071603187537,
+  "best_vs_jxl": 6.337522137619467,
+  "none_vs_avif": 24.955310440958733,
+  "bases_on_envelope": [
+   "1600",
+   "8000",
+   "none"
+  ]
+ },
+ {
+  "image": "kodim13",
+  "best_vs_avif": 5.2708152818479626,
+  "best_vs_jxl": 0.44387140796962044,
+  "none_vs_avif": 3.1166372080738913,
+  "bases_on_envelope": [
+   "1600",
+   "8000",
+   "none"
+  ]
+ },
+ {
+  "image": "kodim14",
+  "best_vs_avif": 11.012995689485262,
+  "best_vs_jxl": -7.333626492607959,
+  "none_vs_avif": 10.431412757097114,
+  "bases_on_envelope": [
+   "1600",
+   "8000",
+   "none"
+  ]
+ },
+ {
+  "image": "kodim15",
+  "best_vs_avif": 12.316073932174664,
+  "best_vs_jxl": -5.817368722989391,
+  "none_vs_avif": 30.04179457319882,
+  "bases_on_envelope": [
+   "1600",
+   "8000",
+   "none"
+  ]
+ },
+ {
+  "image": "kodim16",
+  "best_vs_avif": 11.488811188166359,
+  "best_vs_jxl": 8.703151166620904,
+  "none_vs_avif": 12.483807897152133,
+  "bases_on_envelope": [
+   "1600",
+   "8000",
+   "none"
+  ]
+ },
+ {
+  "image": "kodim17",
+  "best_vs_avif": 7.39391007245318,
+  "best_vs_jxl": -2.597509387393526,
+  "none_vs_avif": 12.683468443191837,
+  "bases_on_envelope": [
+   "1600",
+   "8000",
+   "none"
+  ]
+ },
+ {
+  "image": "kodim18",
+  "best_vs_avif": 5.433054803128412,
+  "best_vs_jxl": -5.251277446935543,
+  "none_vs_avif": 5.3187668025132195,
+  "bases_on_envelope": [
+   "1600",
+   "8000",
+   "none"
+  ]
+ },
+ {
+  "image": "kodim19",
+  "best_vs_avif": 12.385988994371644,
+  "best_vs_jxl": 1.70164792331291,
+  "none_vs_avif": 12.858070557546775,
+  "bases_on_envelope": [
+   "1600",
+   "8000",
+   "none"
+  ]
+ },
+ {
+  "image": "kodim20",
+  "best_vs_avif": 16.39730205867331,
+  "best_vs_jxl": 1.1625589534581149,
+  "none_vs_avif": 30.675378338875213,
+  "bases_on_envelope": [
+   "1600",
+   "8000",
+   "none"
+  ]
+ },
+ {
+  "image": "kodim21",
+  "best_vs_avif": 4.203971215653746,
+  "best_vs_jxl": 1.3145743277991784,
+  "none_vs_avif": 4.4218210329288965,
+  "bases_on_envelope": [
+   "1600",
+   "8000",
+   "none"
+  ]
+ },
+ {
+  "image": "kodim22",
+  "best_vs_avif": 10.837937047311907,
+  "best_vs_jxl": -3.5664564936986554,
+  "none_vs_avif": 12.97543190738688,
+  "bases_on_envelope": [
+   "1600",
+   "8000",
+   "none"
+  ]
+ },
+ {
+  "image": "kodim23",
+  "best_vs_avif": -3.477329031500942,
+  "best_vs_jxl": -31.02576692111605,
+  "none_vs_avif": 28.173716165683672,
+  "bases_on_envelope": [
+   "1600",
+   "8000",
+   "none"
+  ]
+ },
+ {
+  "image": "kodim24",
+  "best_vs_avif": 11.8770591018857,
+  "best_vs_jxl": -5.0634072884102155,
+  "none_vs_avif": 10.23714908114719,
+  "bases_on_envelope": [
+   "1600",
+   "8000",
+   "none"
+  ]
+ }
+]

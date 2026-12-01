@@ -1,0 +1,332 @@
+[
+ {
+  "file": "skimage_astronaut.png",
+  "source": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.24.0/skimage/data/astronaut.png",
+  "licence": "Public domain (NASA)"
+ },
+ {
+  "file": "skimage_chelsea.png",
+  "source": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.24.0/skimage/data/chelsea.png",
+  "licence": "CC0 (Stefan van der Walt)"
+ },
+ {
+  "file": "skimage_coffee.png",
+  "source": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.24.0/skimage/data/coffee.png",
+  "licence": "CC0 (Rachel Michetti)"
+ },
+ {
+  "file": "skimage_rocket.jpg",
+  "source": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.24.0/skimage/data/rocket.jpg",
+  "licence": "Public domain (SpaceX/NASA, via Wikimedia)"
+ },
+ {
+  "file": "skimage_hubble_deep_field.jpg",
+  "source": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.24.0/skimage/data/hubble_deep_field.jpg",
+  "licence": "Public domain (NASA/ESA)"
+ },
+ {
+  "file": "skimage_ihc.png",
+  "source": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.24.0/skimage/data/ihc.png",
+  "licence": "Public domain"
+ },
+ {
+  "file": "nasa_00.jpg",
+  "source": "https://images.nasa.gov/details/sl4-143-4706",
+  "title": "View of Skylab space station cluster in Earth orbit from CSM",
+  "licence": "NASA media, not copyrighted in the US (NASA media usage guidelines)"
+ },
+ {
+  "file": "nasa_01.jpg",
+  "source": "https://images.nasa.gov/details/sl4-143-4707",
+  "title": "View of Skylab space station cluster in Earth orbit from CSM",
+  "licence": "NASA media, not copyrighted in the US (NASA media usage guidelines)"
+ },
+ {
+  "file": "nasa_02.jpg",
+  "source": "https://images.nasa.gov/details/PIA14417",
+  "title": "Weighing in on the Dumbbell Nebula",
+  "licence": "NASA media, not copyrighted in the US (NASA media usage guidelines)"
+ },
+ {
+  "file": "nasa_03.jpg",
+  "source": "https://images.nasa.gov/details/PIA04225",
+  "title": "N44C nebula",
+  "licence": "NASA media, not copyrighted in the US (NASA media usage guidelines)"
+ },
+ {
+  "file": "nasa_04.jpg",
+  "source": "https://images.nasa.gov/details/PIA22228",
+  "title": "InSight on the Surface of Mars",
+  "licence": "NASA media, not copyrighted in the US (NASA media usage guidelines)"
+ },
+ {
+  "file": "nasa_05.jpg",
+  "source": "https://images.nasa.gov/details/PIA03806",
+  "title": "Mars Surface Layers in Infrared",
+  "licence": "NASA media, not copyrighted in the US (NASA media usage guidelines)"
+ },
+ {
+  "file": "nasa_06.jpg",
+  "source": "https://images.nasa.gov/details/GRC-2016-C-08713",
+  "title": "NASA Twin Otter aircraft",
+  "licence": "NASA media, not copyrighted in the US (NASA media usage guidelines)"
+ },
+ {
+  "file": "nasa_07.jpg",
+  "source": "https://images.nasa.gov/details/GRC-2015-C-04893",
+  "title": "Twin Otter Aircraft",
+  "licence": "NASA media, not copyrighted in the US (NASA media usage guidelines)"
+ },
+ {
+  "file": "nasa_08.jpg",
+  "source": "https://images.nasa.gov/details/KSC-20240525-PH-RKL01_0003",
+  "title": "Rocket Lab PREFIRE-1 Launch",
+  "licence": "NASA media, not copyrighted in the US (NASA media usage guidelines)"
+ },
+ {
+  "file": "nasa_09.jpg",
+  "source": "https://images.nasa.gov/details/KSC-20240525-PH-RKL01_0001",
+  "title": "Rocket Lab PREFIRE-1 Launch",
+  "licence": "NASA media, not copyrighted in the US (NASA media usage guidelines)"
+ },
+ {
+  "file": "nasa_10.jpg",
+  "source": "https://images.nasa.gov/details/jsc2018e078340",
+  "title": "CCP Astronauts Practice Spacewalking",
+  "licence": "NASA media, not copyrighted in the US (NASA media usage guidelines)"
+ },
+ {
+  "file": "nasa_11.jpg",
+  "source": "https://images.nasa.gov/details/jsc2018e087573",
+  "title": "CCP Astronauts Practice Spacewalking",
+  "licence": "NASA media, not copyrighted in the US (NASA media usage guidelines)"
+ },
+ {
+  "file": "nasa_12.jpg",
+  "source": "https://images.nasa.gov/details/hubble-captures-vivid-auroras-in-jupiters-atmosphere_28000029525_o",
+  "title": "Hubble Captures Vivid Auroras in Jupiter’s Atmosphere",
+  "licence": "NASA media, not copyrighted in the US (NASA media usage guidelines)"
+ },
+ {
+  "file": "nasa_13.jpg",
+  "source": "https://images.nasa.gov/details/KSC-20251111-PH-JBS01_0013",
+  "title": "Aurora Borealis at Kennedy Space Center",
+  "licence": "NASA media, not copyrighted in the US (NASA media usage guidelines)"
+ },
+ {
+  "file": "nasa_14.jpg",
+  "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000525",
+  "title": "Hurricane Patricia",
+  "licence": "NASA media, not copyrighted in the US (NASA media usage guidelines)"
+ },
+ {
+  "file": "nasa_15.jpg",
+  "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000201",
+  "title": "Hurricane Matthew",
+  "licence": "NASA media, not copyrighted in the US (NASA media usage guidelines)"
+ },
+ {
+  "file": "nasa_16.jpg",
+  "source": "https://images.nasa.gov/details/PIA04921",
+  "title": "Andromeda Galaxy",
+  "licence": "NASA media, not copyrighted in the US (NASA media usage guidelines)"
+ },
+ {
+  "file": "nasa_17.jpg",
+  "source": "https://images.nasa.gov/details/PIA07906",
+  "title": "Virgo Galaxy Cluster",
+  "licence": "NASA media, not copyrighted in the US (NASA media usage guidelines)"
+ },
+ {
+  "file": "nasa_18.jpg",
+  "source": "https://images.nasa.gov/details/as11-37-5545",
+  "title": "Flag of the U.S. deployed on surface of the Moon",
+  "licence": "NASA media, not copyrighted in the US (NASA media usage guidelines)"
+ },
+ {
+  "file": "nasa_19.jpg",
+  "source": "https://images.nasa.gov/details/as8-14-2392",
+  "title": "High-oblique view of Moon's surface showing earth rising above horizon",
+  "licence": "NASA media, not copyrighted in the US (NASA media usage guidelines)"
+ },
+ {
+  "file": "commons_00.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:%22A_mother!_How_odd!%22_-_Gordon_Ross._LCCN2011648850-restored.jpg",
+  "title": "File:\"A mother! How odd!\" - Gordon Ross. LCCN2011648850-restored.jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_01.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:%22A_sure_horse_for_the_first_money%22_LCCN2002695764-restored.jpg",
+  "title": "File:\"A sure horse for the first money\" LCCN2002695764-restored.jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_02.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:%22Photograph_made_from_B-17_Flying_Fortress_of_the_8th_AAF_Bomber_Command_on_31_Dec._when_they_attacked_the_vital_CAM_bal_-_NARA_-_535712.jpg",
+  "title": "File:\"Photograph made from B-17 Flying Fortress of the 8th AAF Bomber Command on 31 Dec. when they attacked the vital CAM bal - NARA - 535712.jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_03.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:%22The_Bandit_of_Point_Loma_-_a_stirring_western_showing_how_the_light-house_keeper_captured_a_marauding_desperado%22_restored.jpg",
+  "title": "File:\"The Bandit of Point Loma - a stirring western showing how the light-house keeper captured a marauding desperado\" restored.jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_04.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:%22The_School_of_Athens%22_by_Raffaello_Sanzio_da_Urbino.jpg",
+  "title": "File:\"The School of Athens\" by Raffaello Sanzio da Urbino.jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_05.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:%22Wind_Mountain%22_Columbia_R_-_NARA_-_102278851_(page_1).png",
+  "title": "File:\"Wind Mountain\" Columbia R - NARA - 102278851 (page 1).png",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_06.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:(Map_of_the_complete_island_of_Cuba)._LOC_2003623399.jpg",
+  "title": "File:(Map of the complete island of Cuba). LOC 2003623399.jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_07.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:001117_15-44-2002-To-grupper-rosa-Qajar-Fliser2.jpg",
+  "title": "File:001117 15-44-2002-To-grupper-rosa-Qajar-Fliser2.jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_08.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:011218-N-9769P-047_F-A-18_With_Weapons_Ready_for_Mission.jpg",
+  "title": "File:011218-N-9769P-047 F-A-18 With Weapons Ready for Mission.jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_09.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:0_Gaius_Flavius_Valerius_Constantinus,_Palatino.jpg",
+  "title": "File:0 Gaius Flavius Valerius Constantinus, Palatino.jpg",
+  "licence": "CC0"
+ },
+ {
+  "file": "commons_10.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:100.me,_La_Fille_du_garde-chasse,_100.me,_immense_succ%C3%A8s,_Ambigu_affiche-restored.jpg",
+  "title": "File:100.me, La Fille du garde-chasse, 100.me, immense succès, Ambigu affiche-restored.jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_11.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:11th_century_Trishul_with_Shaivism_Ardhanarishvara,_Cleveland_Museum_of_Art.jpg",
+  "title": "File:11th century Trishul with Shaivism Ardhanarishvara, Cleveland Museum of Art.jpg",
+  "licence": "CC0"
+ },
+ {
+  "file": "commons_12.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:12_Abu%27l_Hasan_Jahangir_Welcoming_Shah_%27Abbas,_ca._1618,_Freer_Gallery_of_Art,_Washington_DC.jpg",
+  "title": "File:12 Abu'l Hasan Jahangir Welcoming Shah 'Abbas, ca. 1618, Freer Gallery of Art, Washington DC.jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_13.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:1375_Atlas_Catalan_Abraham_Cresques.jpg",
+  "title": "File:1375 Atlas Catalan Abraham Cresques.jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_14.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:14_Sammlung_Eybl_%C3%96sterreich._Alfred_Offner_(1879-1937)._Zeichnet_8._Kriegsanleihe._1918._95_x_63_cm._(Slg.Nr._325).jpg",
+  "title": "File:14 Sammlung Eybl Österreich. Alfred Offner (1879-1937). Zeichnet 8. Kriegsanleihe. 1918. 95 x 63 cm. (Slg.Nr. 325).jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_15.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:1580_Lucas_Janszoon_Waghenaer_Carte_de_l%27ouest_de_la_bretagne.jpg",
+  "title": "File:1580 Lucas Janszoon Waghenaer Carte de l'ouest de la bretagne.jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_16.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:1580_Zelandicarum_v_Deventer.jpg",
+  "title": "File:1580 Zelandicarum v Deventer.jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_17.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:1581_Bunting_clover_leaf_map.jpg",
+  "title": "File:1581 Bunting clover leaf map.jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_18.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:1583_portrait_of_Sir_Francis_Drake.jpg",
+  "title": "File:1583 portrait of Sir Francis Drake.jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_19.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:1635_Blaeu_Map_Guiana,_Venezuela,_and_El_Dorado_-_Geographicus_-_Guiana-blaeu-1635.jpg",
+  "title": "File:1635 Blaeu Map Guiana, Venezuela, and El Dorado - Geographicus - Guiana-blaeu-1635.jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_20.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:1794_Boulton_and_Anville_Wall_Map_of_Africa_(most_important_18th_cntry_map_of_Africa)_-_Geographicus_-_Africa2-boulton-1794.jpg",
+  "title": "File:1794 Boulton and Anville Wall Map of Africa (most important 18th cntry map of Africa) - Geographicus - Africa2-boulton-1794.jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_21.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:1794_Samuel_Dunn_Wall_Map_of_the_World_in_Hemispheres_-_Geographicus_-_World2-dunn-1794.jpg",
+  "title": "File:1794 Samuel Dunn Wall Map of the World in Hemispheres - Geographicus - World2-dunn-1794.jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_22.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:1896_BancoEspa%C3%B1olCuba_10pesos.jpg",
+  "title": "File:1896 BancoEspañolCuba 10pesos.jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_23.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:1899_poster_of_Mme._M._Sissieretta_Jones.jpg",
+  "title": "File:1899 poster of Mme. M. Sissieretta Jones.jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_24.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:1907_Ultra_High_Relief_$20_Double_Eagle_(Inverted_Edge_Letters).jpg",
+  "title": "File:1907 Ultra High Relief $20 Double Eagle (Inverted Edge Letters).jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_25.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:19170704_Riot_on_Nevsky_prosp_Petrograd.jpg",
+  "title": "File:19170704 Riot on Nevsky prosp Petrograd.jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_26.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:1922_Index_of_Great_Trigonometrical_Survey_of_India.jpg",
+  "title": "File:1922 Index of Great Trigonometrical Survey of India.jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_27.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:1930s_Japan_Travel_Poster_-_01.jpg",
+  "title": "File:1930s Japan Travel Poster - 01.jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_28.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:1936_Survey_of_India_map_of_Highlands_of_Tibet_and_Surrounding_Regions.jpg",
+  "title": "File:1936 Survey of India map of Highlands of Tibet and Surrounding Regions.jpg",
+  "licence": "Public domain"
+ },
+ {
+  "file": "commons_29.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:2004-tsunami.jpg",
+  "title": "File:2004-tsunami.jpg",
+  "licence": "Public domain"
+ }
+]

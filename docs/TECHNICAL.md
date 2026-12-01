@@ -54,6 +54,10 @@ With flag bit 3 (boxes), bit 4 adds a linear gradient to some boxes. After the s
 
 `model.fit(target, N, iters, learned_init=True)` starts from `gsimg/init_net.py`'s proposal (weights in `models/init_net.npz`, trained by `train_init.py`). `bench.py --fast` fits 500 steps from it: about 3× faster than a 1,500-step Sobel fit at the same quality. Results are in `docs/FOLLOWUP.md`.
 
+### GSR2: blobs + residual (`gsimg/resid.py`)
+
+`resid.encode(img, gsq, step)` writes `GSR2 | H, W | step, chroma | 5 activity edges | base length | base .gsq | residual`. The residual is coded by `rc_put`/`rc_get` in `gsimg/ac_native.cpp` (8×8 DCT coefficients in zigzag order, adaptive models by band × base activity × nonzeros so far × left/upper neighbour). The base is drawn with `gsq_cpp/gsq_view.exe`, so encoder and decoder see the same pixels. Picture sides must be multiples of 8. Results are in `docs/FOLLOWUP.md`.
+
 ## Run
 
 ```

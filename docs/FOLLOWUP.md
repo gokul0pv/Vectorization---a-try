@@ -186,3 +186,42 @@ python exp_hybrid.py
 python exp_avif_blobs.py
 python exp_followup.py verify
 ```
+
+# 1 December 2026, later: open pictures and a residual coder of our own
+
+## Open test pictures
+
+`get_open_images.py` downloads 56 openly licensed pictures into `out/open_images/` (not committed): 6 scikit-image samples (CC0 / public domain), 20 NASA Image Library pictures and 30 Wikimedia Commons featured pictures whose licence is public domain or CC0 (photos, paintings, maps, posters). `docs/OPEN_IMAGES.json` lists every source page and licence.
+
+The learned initialiser was retrained on these, Kodak and the repo's own pictures only, with no wallpapers (80 fits of 57 pictures; every 7th open picture held out). It is as good as the earlier one: at equal size after 500 steps it gains +0.7 to +1.0 dB on the held-out Kodak and render pictures and +0.2 to +1.05 dB on the 8 held-out open pictures (`results/learned_init_bd.json`). `models/init_net.npz` now holds these weights.
+
+On the 8 held-out open pictures, plain GSQ behaves as on Kodak: AVIF needs 41–49% of our bytes for the same quality, or 64–74% on the two smooth NASA pictures (`results/open_images_bench.json`).
+
+## GSR2: a residual coder that uses the blob picture
+
+Every earlier hybrid lost because AVIF and JPEG XL code a blob residual worse than the picture. `gsimg/resid.py` (GSR2) codes the residual with a coder of our own that knows the blob picture:
+
+- residual → YCoCg → 8×8 DCT → uniform quantisation with a small dead zone (0.08); chroma steps 1.15× the luma step
+- each coefficient's magnitude is coded with an adaptive model chosen by frequency band, **base activity** (the blob picture's own 8×8 AC energy, 6 buckets, which the decoder has), the nonzeros already coded in the block, and the same coefficient in the left and upper blocks
+- coded in C++ (`rc_put`/`rc_get` in `gsimg/ac_native.cpp`); about 0.2 s to encode or decode a Kodak picture
+- the file holds the `.gsq` base (or none) and the residual; the decoder reproduces the encoder's picture exactly (checked on every file)
+
+How it got there (`exp_rescoder.py`, ideal code lengths, which the real files match to within 24 bytes):
+
+| Step | Hybrid vs AVIF (BD-rate) |
+|---|---|
+| AVIF/JPEG XL residual (30 Nov, `exp_hybrid.py`) | +32 to +59% |
+| Our DCT coder, 1,600-blob base, first version | +18.4% |
+| + left/upper-block context | +14.6% |
+| + dead zone 0.22 → 0.08, chroma 1.6 → 1.15 (6 pictures) | +5.6% |
+
+With the blob picture as base, the same coder needs 8–12% fewer bytes than without it; the base-activity context alone gives 1–2%. More blobs help some pictures (kodim23: −10.5% vs AVIF with 4,000 blobs) and hurt others, so the encoder picks the base per picture and rate.
+
+**Real files on all 24 Kodak pictures** (`exp_gsr2.py`; base = none, 1,600 or 8,000 blobs, whichever is best at each rate):
+
+| Against | BD-rate (mean of 24) | Pictures where GSR2 is smaller |
+|---|---|---|
+| JPEG XL (effort 7) | **−2.3%** | 11 / 24 |
+| AVIF (best of 4:2:0 / 4:4:4) | +12.1% | 1 / 24 (kodim23, −3.4%) |
+
+This is the first configuration in the project that beats JPEG XL on photos on average. AVIF is still about 12% ahead; its larger transforms, intra prediction and loop filters are what the 8×8 DCT lacks. Only the Python decoder reads GSR2 so far.

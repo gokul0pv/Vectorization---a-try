@@ -7,10 +7,12 @@ random 160 px crops from different fits:
   density  cross-entropy between the net's softmax and the fit's blob positions (blurred)
   shape    L1 on log a, b, log c of the blobs inside the crop
   colour   L1 on their RGB
-Extra fits of local wallpapers can be made first with --more (not published).
+Only openly licensed pictures are used: Kodak, the repo's own synthetic
+pictures and the public-domain / CC0 set from get_open_images.py. --more
+fits the open pictures first (4,000 blobs, 6,000 steps each). Every 7th open
+picture is held out for exp_init.py.
 usage: python train_init.py [--more] [--steps 4000]"""
 import argparse
-import glob
 import math
 import re
 import time
@@ -25,8 +27,9 @@ from bench import CACHE, ROOT, cached_fit, load, to_t
 from gsimg.init_net import InitNet
 from gsimg.model import psnr
 
-HOLD_OUT = {"kodim03", "kodim07", "kodim23", "ribbons", "spheres"}
-WALLS = sorted(set(glob.glob("C:/Windows/Web/Wallpaper/*/img*.jpg") + glob.glob("C:/Windows/Web/4K/Wallpaper/Windows/img*.jpg")))
+OPEN = sorted((ROOT / "out" / "open_images").glob("*.*"))
+OPEN_HOLD = {p.stem for p in OPEN[::7]}
+HOLD_OUT = {"kodim03", "kodim07", "kodim23", "ribbons", "spheres"} | OPEN_HOLD
 
 
 def source(name, width):
@@ -37,9 +40,9 @@ def source(name, width):
         for f in (ROOT / d / f"{name}.png", ROOT / d / "original.png"):
             if f.exists() and (d == "testimgs" or f.parent.name == name):
                 return to_t(load(f, width))
-    for w in WALLS:
-        if Path(w).stem == name:
-            return to_t(load(w, width))
+    for p in OPEN:
+        if p.stem == name:
+            return to_t(load(p, width))
     return None
 
 
@@ -50,7 +53,7 @@ def dataset(log=print):
         if not mt:
             continue
         name, width = mt.group(1), int(mt.group(2))
-        if name in HOLD_OUT or name.endswith("_orig") or "fixture" in name:
+        if name in HOLD_OUT or name.endswith("_orig") or "fixture" in name or re.fullmatch(r"img\d+", name):
             continue
         tgt = source(name, width)
         if tgt is None or tgt.shape[1] != width:
@@ -95,13 +98,13 @@ def batch(data, crop, gen):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--more", action="store_true", help="fit local wallpapers first (4000 blobs each)")
+    ap.add_argument("--more", action="store_true", help="fit the open pictures first (4000 blobs each)")
     ap.add_argument("--steps", type=int, default=4000)
     a = ap.parse_args()
     if a.more:
-        for w in WALLS:
-            t = to_t(load(w, 512))
-            cached_fit(Path(w).stem, t, 4000, 6000)
+        for p in OPEN:
+            t = to_t(load(p, 512))
+            cached_fit(p.stem, t, 4000, 6000)
     data = dataset()
     print(f"{len(data)} fits from {len({d['name'] for d in data})} pictures")
     torch.manual_seed(0)
