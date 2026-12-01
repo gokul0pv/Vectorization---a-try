@@ -108,6 +108,10 @@ The shape-first prototype from 30 November lost again with automatically found b
 | ui2 (gradients) | 746 → 158 (9) | −44% | 41.5 dB, AVIF 50.6 dB |
 | ui (flat) | 72 → 72 (0) | −2% (refit noise) | — |
 
+![Flat boxes vs gradient boxes on ui2](gradient_boxes.png)
+
+*Top: flat boxes only, 746 boxes, most of them stripes. Bottom: 158 boxes, 9 with a gradient (red). Same 2,000 blobs and lambda; `make_gradfig.py`.*
+
 The detector misses gradients that text crosses (the sidebar, most buttons), because text breaks their zero-curvature regions. AVIF is still about 9 dB ahead on these screens.
 
 ## Learned texture, joint training
