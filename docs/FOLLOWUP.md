@@ -114,6 +114,10 @@ The shape-first prototype from 30 November lost again with automatically found b
 
 The detector misses gradients that text crosses (the sidebar, most buttons), because text breaks their zero-curvature regions. AVIF is still about 9 dB ahead on these screens.
 
+### Gradients crossed by text
+
+`rects.merge_stripes` (`GSQ_GRAD_TEXT=1`) finds the gradients the plane detector misses. These are gradients broken by text, or regions that leak into a neighbour of almost the same colour, as the sidebar of `ui2` does. In the flat detector they appear as stacks of stripes, one per colour level, with gaps where text was. Stripes with about the same span are grouped and fitted with a line, robustly: stripes holding text edges are dropped and stay flat boxes on top. A group becomes one gradient box when at least 70% of it lies on the line. On `ui2` the whole sidebar became one box (158 → 128 boxes, 10 gradients); the small buttons are still missed. The BD-rate against plane-only gradient boxes was +0.24% on `ui2` and +1.5% on `ui` (refit noise; same boxes), so the stripes it removes were already cheap. It is off by default (`results/gradboxes_stripe_merge.json`).
+
 ## Learned texture, joint training
 
 `exp_texture.py` adds our own texture layer: YCoCg coefficient grids at 2, 4, 8 and 16 px, upsampled bicubically, with learned steps and a Laplace rate. It is trained either together with the blobs (joint) or after them (sequential). On Kodak 03 joint training was 0.2 dB better than sequential at 5–6% more bytes, but both were far below blobs alone (35.5 dB at 62 KB against 38.2 dB at 52 KB for 8,000 blobs). Leaving out the 2 px level made it worse. Bicubic grids are a poor texture basis; the AVIF/JPEG XL residual from 30 November remains the better hybrid.
