@@ -20,7 +20,7 @@ What you get from storing shapes:
 > - **UI screens and charts:** **2–4× AVIF's size**, down from 7–8×, but 15–40% smaller than lossy JPEG XL.
 > - **Natural photos:** AVIF still wins clearly; on the Kodak set our files are 2.2× AVIF's size.
 
-The [30 November follow-up](docs/FOLLOWUP.md) covers the GSQ5 compact header, GPU quantization, rounded and gradient boxes, photo residuals, spatial attribute coding, and a Cool-chic 5.0 comparison.
+The [1 December follow-up](docs/FOLLOWUP.md#1-december-2026-follow-up) adds a native coder, faster quantisation training, a better training rate model and gradient boxes, and records five ideas that did not pay off. The [30 November follow-up](docs/FOLLOWUP.md) covers the GSQ5 compact header, GPU quantization, rounded and gradient boxes, photo residuals, spatial attribute coding, and a Cool-chic 5.0 comparison.
 
 ---
 
@@ -95,15 +95,16 @@ flowchart TB
     BX[Boxes<br/>panels, bars, lines<br/>UI 8× → 2× AVIF]:::done
     SP[CUDA graphs<br/>fit 1.6–3.8× faster]:::done
     FU[30 Nov follow-up<br/>GSQ5 compact headers −3% on UI,<br/>GPU quantisation, photo residual<br/>+2.1 dB on Kodak]:::done
+    D1[1 Dec · Native coder 31×,<br/>graph quantisation 1.6–3×,<br/>mixture rate model −1 to −3%,<br/>gradient boxes −44% on gradient UI]:::done
     NOW((WE ARE HERE)):::now
-    N1[Next · Joint training of<br/>blobs + texture residual]:::next
-    N2[Next · Learned hash-grid<br/>context model]:::next
-    N3[Next · Gradient-box detector<br/>trained with the blobs]:::next
-    X1[Tried and dropped:<br/>codebook hopping, 2-stage codebooks,<br/>neighbour, colour and tile context,<br/>learned blob shapes, short fits]:::drop
+    N1[Next · Gradient detection<br/>through text]:::next
+    N2[Next · Photos: better<br/>hybrid with a transform codec]:::next
+    N3[Next · Trained feed-forward<br/>initialiser]:::next
+    X1[Tried and dropped:<br/>codebook hopping, 2-stage codebooks,<br/>neighbour, colour, tile and spatial context,<br/>learned blob shapes, short fits,<br/>texture pyramid, half-size warm start]:::drop
 
     I --> V1 --> V2 --> V5 --> V6
     V5 --> S1
-    V6 --> SY --> BX --> FU --> NOW
+    V6 --> SY --> BX --> FU --> D1 --> NOW
     V6 --> SP --> FU
     V2 -.- X1
     NOW -.-> N1

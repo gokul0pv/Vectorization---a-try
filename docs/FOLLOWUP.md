@@ -70,3 +70,69 @@ python exp_followup.py cool-residual
 ```
 
 The scripts write [per-image measurements](../results/) and put generated bitstreams and images in `out/followup/`.
+
+# 1 December 2026 follow-up
+
+Starting revision `d689c59`. Same measures as above: decoded 8-bit RGB PSNR, full file bytes.
+
+| Item | Measured result | Decision |
+|---|---|---|
+| GSQ5 by default | Same body as GSQ4, 2.8% smaller on screenshots | `sq.encode` writes GSQ5; `bench.py --gsq4` writes the old layout |
+| Native arithmetic coder | Same bytes as the Python coder; Kodak 03 at 8,000 blobs encodes in 0.05 s instead of 1.57 s and decodes in 0.01 s instead of 0.37 s | Kept (`gsimg/ac_native.cpp`, Python fallback) |
+| Quantisation training as a CUDA graph | 8.7 → 5.6 s on Kodak 03, 6.1 → 3.7 s on Ribbons, 12.8 → 4.3 s on the layered doc; same sizes and quality | Kept |
+| Two-scale Laplace rate model in training | BD-rate −1.1% Kodak 03, −0.9% Ribbons, −2.75% UI | Kept as default; no format change |
+| Gradient boxes (flag bit 4) | −44% BD-rate on a UI with gradients; no change on the flat UI | Kept |
+| Coder overhead (Laplace prior / static model) | Coder is 1.6–4% above empirical entropy; a Laplace-shaped prior saves 0.1–0.3% on photos | Dropped |
+| Spatial context, honest bound | Under 1% even with non-causal neighbours; the 9–16% "ceiling" was over-fitting | Dropped |
+| Blobs + learned texture pyramid, joint vs sequential | Joint +0.2 dB but 5–6% more bytes; both lose to blobs alone | Dropped |
+| Half-resolution warm start | Same quality as a plain shorter fit of equal time | Dropped |
+
+## Coder
+
+`exp_coder.py` decodes every attribute column of 12 files and compares the coded bytes with each column's empirical entropy. The total is 2.1% above it: 1.6–1.9% on Kodak, 1.9–4.2% on the samples and 8–13% on small UI files, where empirical entropy is itself optimistic. A discretised Laplace with fitted centre and scale, used either as a static model or as the starting counts of the adaptive model, saved 0.24% overall (0.1–0.3% on photos, 1–5% on files under 5 KB). That does not justify a format change in three decoders.
+
+`gsimg/ac_native.cpp` is a C++ copy of the coder, loaded with ctypes. `test_ac_native.py` checks that both coders write identical bytes for synthetic columns, raw bits and a whole `sq.encode`, and that both decode the samples to identical tensors.
+
+## Training
+
+Quantisation training now runs through `sq._run_graph`, which captures forward, rate, backward and Adam in a CUDA graph. In the hard stage the best step is tracked on the GPU: each replay compares its loss with the best so far and copies the parameters that produced it.
+
+`exp_rate.py` showed the single Laplace per channel charging 1.4–6% more than the coder spends (17.9 KB vs 16.8 KB on the UI image; 15–17% on `log c` and `Cg`). Over-charging makes training shrink values further than the real cost warrants. A mixture of a narrow and a wide Laplace with a learned weight per channel (`GSQ_RATE_MIX`, on by default) lowered the BD-rate on all three test images (`exp_ratemix.py`, three lambdas each).
+
+## Gradient boxes
+
+The shape-first prototype from 30 November lost again with automatically found bounds (`results/gradboxes_shape_first.json`). The useful finding was that GSQ's own box layer slices a gradient into one-pixel stripes: 746 boxes on the new `testimgs/ui2.png` against 72 on the flat UI. `rects.find_grads` now finds plane-shaped regions, `find_rects_grad` drops the stripes inside them, and the gradient slopes are coded under flag bit 4 and trained with the blobs. Results over three blob counts and two lambdas (`exp_gradboxes.py`):
+
+| Image | Boxes (gradient) | BD-rate vs flat boxes | At ~12.5 KB |
+|---|---|---|---|
+| ui2 (gradients) | 746 → 158 (9) | −44% | 41.5 dB, AVIF 50.6 dB |
+| ui (flat) | 72 → 72 (0) | −2% (refit noise) | — |
+
+The detector misses gradients that text crosses (the sidebar, most buttons), because text breaks their zero-curvature regions. AVIF is still about 9 dB ahead on these screens.
+
+## Learned texture, joint training
+
+`exp_texture.py` adds our own texture layer: YCoCg coefficient grids at 2, 4, 8 and 16 px, upsampled bicubically, with learned steps and a Laplace rate. It is trained either together with the blobs (joint) or after them (sequential). On Kodak 03 joint training was 0.2 dB better than sequential at 5–6% more bytes, but both were far below blobs alone (35.5 dB at 62 KB against 38.2 dB at 52 KB for 8,000 blobs). Leaving out the 2 px level made it worse. Bicubic grids are a poor texture basis; the AVIF/JPEG XL residual from 30 November remains the better hybrid.
+
+## Context bound
+
+`exp_context_bound.py` conditions each attribute on the mean of its four nearest blobs, including later ones that a decoder could not know. The empirical conditional entropy suggests 9–16% (photos) to 24–37% (small screenshots), but with 16 bins over alphabets of up to 1,800 values that number over-fits. Charging honestly, either an adaptive model per bin that pays its own learning or a Laplace centred on the neighbour mean, saves 0–0.8%. A learned hash grid would also have to send its own parameters.
+
+## Half-resolution warm start
+
+`exp_coarse.py` fits at half size (radius 10), scales the blobs up and finishes at full size. At equal fit time it matched a plain shorter fit (Kodak 03: 36.7 dB in 8.1 s against 37.0 dB in 6.7 s; Ribbons 48.45 dB in 4.5 s against 48.38 dB in 4.1 s). The full 6,000-step fit stays the default; a trained feed-forward initialiser remains untested.
+
+## Reproduce
+
+```powershell
+g++ -O2 -shared -static -o gsimg/ac_native.dll gsimg/ac_native.cpp
+python test_ac_native.py
+python exp_coder.py
+python exp_context_bound.py
+python exp_ratemix.py
+python make_tests.py ui2
+python exp_gradboxes.py            # joint; add shape-first for the prototype
+python exp_texture.py kodim03 --lams 0.1,0.4
+python exp_coarse.py
+python exp_followup.py verify
+```
