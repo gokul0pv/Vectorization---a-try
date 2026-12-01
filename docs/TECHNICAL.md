@@ -56,7 +56,7 @@ With flag bit 3 (boxes), bit 4 adds a linear gradient to some boxes. After the s
 
 ### GSR2: blobs + residual (`gsimg/resid.py`)
 
-`resid.encode(img, gsq, step)` writes `GSR2 | H, W | step, chroma | 5 activity edges | base length | base .gsq | residual`. The residual is coded by `rc_put`/`rc_get` in `gsimg/ac_native.cpp` (8×8 DCT coefficients in zigzag order, adaptive models by band × base activity × nonzeros so far × left/upper neighbour). The base is drawn with `gsq_cpp/gsq_view.exe`, so encoder and decoder see the same pixels; base activity is an integer (sum of |dx|+|dy| of r+2g+b per block) and a light deblocking filter smooths the residual. Any picture size works (padded to 8×8 blocks). `gsq_view.exe IN.gsr OUT.png` decodes it in C++ (`gsq_cpp/gsr.hpp`); the Rust viewer does not read GSR2, because its base differs from the C++ one on a few pixels. Results are in `docs/FOLLOWUP.md`.
+`resid.encode(img, gsq, step)` writes `GSR2 | H, W | step, chroma | 5 activity edges | base length | base .gsq | residual`. The residual is coded by `rc_put`/`rc_get` in `gsimg/ac_native.cpp` (8×8 DCT coefficients in zigzag order, adaptive models by band × base activity × nonzeros so far × left/upper neighbour). The base is drawn with `gsq_cpp/gsq_view.exe`, so encoder and decoder see the same pixels; base activity is an integer (sum of |dx|+|dy| of r+2g+b per block) and a light deblocking filter smooths the residual. Any picture size works (padded to 8×8 blocks). `gsq_view.exe IN.gsr3 OUT.png` decodes GSR3 and GSR2 in C++ (`gsq_cpp/gsr.hpp`); the Rust viewer does not read GSR2, because its base differs from the C++ one on a few pixels. Results are in `docs/FOLLOWUP.md`.
 
 ## Run
 
@@ -125,3 +125,5 @@ Training charges each coded value with a mixture of two Laplace distributions pe
 | Colour context (Co, Cg coded given Y) | +1.3% to −2% of the file after model-learning cost. Dropped. |
 | Per-blob patch radius (`model.CUT`) | Most blobs need the full radius, and grouping was 3× slower. Off. |
 | Codebook index hopping, two-stage codebooks, neighbour prediction | No gain. Dropped. |
+
+GSR3 (the default) differs from GSR2 only in the coefficient contexts: band × activity × a 7-bucket sum of the magnitudes of the already coded neighbours (u−1,v), (u,v−1), (u−1,v−1) and of the same coefficient in the left and upper blocks. Both versions decode in Python and C++.

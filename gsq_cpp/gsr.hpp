@@ -1,4 +1,4 @@
-// gsr.hpp - decoder for GSR2 files (gsimg/resid.py): a .gsq blob base plus a
+// gsr.hpp - decoder for GSR3 / GSR2 files (gsimg/resid.py): a .gsq blob base plus a
 // DCT residual coded with the base as side information. C++17, needs gsq.hpp.
 //
 //   int w, h;  std::vector<uint8_t> rgb = gsr::decode(bytes, &w, &h);   // 8-bit RGB
@@ -18,6 +18,7 @@ namespace detail {
 struct Tables {
     double D[8][8];
     int zz[64], band[64];   // zigzag order -> natural index, band per zigzag position
+    int nbk[64][3];         // zigzag positions of (u-1,v), (u,v-1), (u-1,v-1); -1 = none
     Tables() {
         const double pi = 3.14159265358979323846;
         for (int k = 0; k < 8; ++k)
@@ -28,18 +29,26 @@ struct Tables {
             for (int u = 0; u < 8; ++u) key[v * 8 + u] = (u + v) * 64 + v;
         for (int i = 0; i < 64; ++i) zz[i] = i;
         std::sort(zz, zz + 64, [&](int a, int b) { return key[a] < key[b]; });
+        int pos[8][8];
         for (int k = 0; k < 64; ++k) {
             int s = zz[k] % 8 + zz[k] / 8;
             band[k] = s == 0 ? 0 : s <= 2 ? 1 : s <= 6 ? 2 : 3;
+            pos[zz[k] / 8][zz[k] % 8] = k;
+        }
+        for (int k = 0; k < 64; ++k) {
+            int u = zz[k] % 8, v = zz[k] / 8;
+            const int d[3][2] = {{1, 0}, {0, 1}, {1, 1}};
+            for (int j = 0; j < 3; ++j)
+                nbk[k][j] = (u - d[j][0] >= 0 && v - d[j][1] >= 0) ? pos[v - d[j][1]][u - d[j][0]] : -1;
         }
     }
 };
 inline const Tables& T() { static Tables t; return t; }
 
-// gsimg/ac_native.cpp rc_get
+// gsimg/ac_native.cpp rc_get2 (scheme 0 = GSR2, 1 = GSR3)
 inline void coefficients(gsq::detail::Decoder& d, std::vector<int64_t>& q, size_t nb, size_t bw,
-                         const std::vector<int>& act) {
-    constexpr int NCTX = 4 * 6 * 3 * 3;
+                         const std::vector<int>& act, int scheme) {
+    const int NCTX = scheme == 0 ? 4 * 6 * 3 * 3 : 4 * 6 * 7;
     std::vector<gsq::detail::Model> m;
     m.reserve(NCTX);
     for (int i = 0; i < NCTX; ++i) m.emplace_back(16);
@@ -50,7 +59,15 @@ inline void coefficients(gsq::detail::Decoder& d, std::vector<int64_t>& q, size_
         for (int k = 0; k < 64; ++k) {
             int64_t nbr = (b % bw ? std::llabs(q[(b - 1) * 64 + size_t(k)]) : 0) +
                           (b >= bw ? std::llabs(q[(b - bw) * 64 + size_t(k)]) : 0);
-            int ctx = ((t.band[k] * 6 + act[b]) * 3 + (nz < 2 ? nz : 2)) * 3 + int(nbr < 2 ? nbr : 2);
+            int ctx;
+            if (scheme == 0) {
+                ctx = ((t.band[k] * 6 + act[b]) * 3 + (nz < 2 ? nz : 2)) * 3 + int(nbr < 2 ? nbr : 2);
+            } else {
+                int64_t s = nbr;
+                for (int j = 0; j < 3; ++j)
+                    if (t.nbk[k][j] >= 0) s += std::llabs(q[b * 64 + size_t(t.nbk[k][j])]);
+                ctx = (t.band[k] * 6 + act[b]) * 7 + (s <= 3 ? int(s) : s <= 5 ? 4 : s <= 8 ? 5 : 6);
+            }
             int64_t a = int64_t(d.sym(m[size_t(ctx)]));
             if (a == 15) {
                 unsigned n = 0;
@@ -96,7 +113,8 @@ template <class V> V rd(const uint8_t* p) { V v; std::memcpy(&v, p, sizeof v); r
 inline std::vector<uint8_t> decode(const std::vector<uint8_t>& buf, int* out_w, int* out_h) {
     using namespace detail;
     const size_t HEAD = 4 + 2 + 2 + 4 + 4 + 5 * 4 + 4;
-    if (buf.size() < HEAD || std::memcmp(buf.data(), "GSR2", 4) != 0) throw std::runtime_error("not a GSR2 file");
+    const bool v3 = buf.size() >= 4 && std::memcmp(buf.data(), "GSR3", 4) == 0;
+    if (buf.size() < HEAD || (!v3 && std::memcmp(buf.data(), "GSR2", 4) != 0)) throw std::runtime_error("not a GSR2/GSR3 file");
     const uint8_t* p = buf.data();
     const int H0 = rd<uint16_t>(p + 4), W0 = rd<uint16_t>(p + 6);
     const int H = (H0 + 7) / 8 * 8, W = (W0 + 7) / 8 * 8;   // padded to whole blocks (edge pixels repeated)
@@ -142,7 +160,7 @@ inline std::vector<uint8_t> decode(const std::vector<uint8_t>& buf, int* out_w, 
     for (int ch = 0; ch < 3; ++ch) {
         const double s = ch == 0 ? double(s0) : double(s1);
         std::vector<int64_t> q;
-        coefficients(d, q, nb, bw, act);
+        coefficients(d, q, nb, bw, act, v3 ? 1 : 0);
         res[ch].assign(px, 0.0);
         for (size_t b = 0; b < nb; ++b) {
             double c[8][8] = {};

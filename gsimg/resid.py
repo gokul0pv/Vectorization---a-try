@@ -1,16 +1,18 @@
-"""GSR2: blob picture + a residual coded with the blob picture as side information.
+"""GSR3 / GSR2: blob picture + a residual coded with the blob picture as side information.
 
-File:  b"GSR2" | uint16 H, W | float32 step, chroma | 5 x uint32 activity edges |
+File:  b"GSR3" (or b"GSR2") | uint16 H, W | float32 step, chroma | 5 x uint32 activity edges |
        uint32 base length | base (.gsq, any GSQ version) | arithmetic-coded residual
 The base may be empty (length 0): then the residual is coded on mid-grey.
 
 Residual: picture - base (8-bit, the base as drawn by gsq_cpp's renderer) ->
 YCoCg -> 8x8 orthonormal DCT -> uniform quantisation (step for Y,
-step * chroma for Co/Cg, dead zone DEADZONE) -> gsimg/ac_native.cpp rc_put:
+step * chroma for Co/Cg, dead zone DEADZONE) -> gsimg/ac_native.cpp rc_put2:
 adaptive models by frequency band, base activity (integer: the sum of
 absolute differences of the base's luma r+2g+b inside each 8x8 block, 6
-buckets, so every decoder gets the same buckets), nonzeros already coded in
-the block and the same coefficient in the left/upper blocks. A light
+buckets, so every decoder gets the same buckets) and, in GSR3, the summed
+magnitude of the already coded neighbours (u-1,v), (u,v-1), (u-1,v-1) in the
+block and of the same coefficient in the left/upper blocks (7 buckets; -4%
+bits against GSR2, which used nonzeros so far and the neighbour blocks). A light
 deblocking filter (DEBLOCK) smooths the residual across block edges.
 Any size: the picture and the base are padded to whole 8x8 blocks by
 repeating their edge pixels, and the decoder crops back to H x W.
@@ -27,7 +29,8 @@ from PIL import Image
 
 from . import ac
 
-MAGIC = b"GSR2"
+MAGIC = b"GSR3"
+SCHEME = {b"GSR2": 0, b"GSR3": 1}
 HEAD = struct.Struct("<4sHHff5II")
 DEADZONE = 0.08
 ONE_T = (0.58, 0.58)   # threshold (luma, chroma) for coding a coefficient as +-1, in steps
@@ -42,11 +45,13 @@ _U, _V = np.meshgrid(np.arange(8), np.arange(8))
 ZZ = np.argsort((_U + _V).ravel() * 64 + _V.ravel(), kind="stable")
 BAND = np.select([(_U + _V) == 0, (_U + _V) <= 2, (_U + _V) <= 6], [0, 1, 2], 3).ravel()[ZZ].astype(np.int32)
 
+ZZ32 = ZZ.astype(np.int32)
 if ac.NATIVE:
-    for _name in ("rc_put", "rc_get"):
+    for _name in ("rc_put2", "rc_get2"):
         _fn = getattr(ac._lib, _name)
         _fn.restype = None
-        _fn.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int64, ctypes.c_int64, ctypes.c_void_p, ctypes.c_void_p]
+        _fn.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_int64, ctypes.c_int64,
+                        ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
 
 
 def render_base(gsq):
@@ -152,7 +157,8 @@ def encode(img, gsq=b"", step=4.0, chroma=1.15):
         q[(q == 1) & (x < ONE_T[ch > 0] + ONE_BAND * BAND)] = 0   # 0 -> 1 needs more than the rounding point
         q = (np.sign(c) * q).astype(np.int64)
         q = np.ascontiguousarray(q)
-        ac._lib.rc_put(enc.h, q.ctypes.data, len(q), W // 8, act.ctypes.data, BAND.ctypes.data)
+        ac._lib.rc_put2(enc.h, SCHEME[MAGIC], q.ctypes.data, len(q), W // 8, act.ctypes.data, BAND.ctypes.data,
+                        ZZ32.ctypes.data)
         qs.append(q)
     head = HEAD.pack(MAGIC, H0, W0, np.float32(step), np.float32(chroma), *edges.tolist(), len(gsq))
     return head + gsq + enc.finish(), _reconstruct(base, qs, steps, H, W)[:H0, :W0]
@@ -160,7 +166,7 @@ def encode(img, gsq=b"", step=4.0, chroma=1.15):
 
 def decode(buf):
     magic, H0, W0, step, chroma, *rest = HEAD.unpack_from(buf)
-    assert magic == MAGIC, magic
+    assert magic in SCHEME, magic
     H, W = H0 + (-H0 % 8), W0 + (-W0 % 8)
     edges, n = np.array(rest[:5], np.uint32), rest[5]
     gsq = bytes(buf[HEAD.size:HEAD.size + n])
@@ -171,6 +177,7 @@ def decode(buf):
     qs = []
     for ch in range(3):
         q = np.empty((nb, 64), np.int64)
-        ac._lib.rc_get(dec.h, q.ctypes.data, nb, W // 8, act.ctypes.data, BAND.ctypes.data)
+        ac._lib.rc_get2(dec.h, SCHEME[magic], q.ctypes.data, nb, W // 8, act.ctypes.data, BAND.ctypes.data,
+                        ZZ32.ctypes.data)
         qs.append(q)
     return _reconstruct(base, qs, _steps(step, chroma), H, W)[:H0, :W0]

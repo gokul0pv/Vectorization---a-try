@@ -249,3 +249,27 @@ Tried and not kept:
 The C++ viewer decodes GSR2 (`gsq_cpp/gsr.hpp`, 45–120 ms for a Kodak picture) and matches Python within one level on at most a few pixels (`test_gsr2.py`). Pictures of any size work: picture and base are padded by repeating their edge pixels.
 
 `samples/map_gsr2/` shows one public-domain map at 110.7 KB: 38.98 dB, against AVIF 38.63 dB and JPEG XL 35.59 dB at the same size.
+
+## GSR3: neighbour-magnitude contexts
+
+`exp_ctx2.py` compares coefficient contexts on identical quantised coefficients (only the bits change):
+
+| Context (with band and base activity) | Residual bits |
+|---|---|
+| GSR2: nonzeros so far (0,1,2+) × left+upper block (0,1,2+) | reference |
+| + magnitude of the in-block neighbours (u−1,v), (u,v−1), (u−1,v−1) | −2.7% |
+| same, without nonzeros so far | −3.3% |
+| finer buckets | −3.2% |
+| **one sum over in-block neighbours and left/upper blocks, 7 buckets** | **−4.1%** |
+| same, 6 bands | −4.0% |
+| last-nonzero position coded first, nothing after it | +0.1% |
+
+The 7-bucket sum became GSR3 (`rc_put2`/`rc_get2`, `gsr.hpp`). GSR2 files still decode in both decoders.
+
+Also tried: residual colour at half resolution (4:2:0, `exp_chroma420.py`): +14.7 to +17.4% against AVIF on the tuning set, against +8.6% for 4:4:4 GSR3. Not kept.
+
+**All 24 Kodak pictures, real files** (`exp_gsr2.py`): **−9.3% against JPEG XL** (smaller on 23 of 24) and **+4.3% against AVIF**, smaller than AVIF on 5: kodim23 −8.7%, kodim21 −2.3%, kodim18 −2.2%, kodim13 −1.8%, kodim17 −1.1%.
+
+**The 8 held-out open pictures** (`results/gsr2_open.json`): mean +23.1% against AVIF and +1.5% against JPEG XL. Smaller than JPEG XL on five (tiles −28.4%, 1936 map −20.8%, 1794 map −12.6%, photograph −10.9%, Mars −1.3%), smaller than AVIF on the 1936 map (−1.2%). The smooth Moon picture (+92% / +83%) and a poster (+49% / +3%) remain far behind.
+
+The public-domain map sample is now `samples/map_gsr2/map.gsr3`: 108.3 KB at 38.98 dB (AVIF 38.63 dB, JPEG XL 35.59 dB at the same size).

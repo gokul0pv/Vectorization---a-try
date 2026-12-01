@@ -1,6 +1,6 @@
 // gsq_view (C++): open a .gsq blob image, render at any scale, save PNG.
 //   gsq_view IN.gsq OUT.png [--scale S] [--csv BLOBS.csv]
-//   gsq_view IN.gsr OUT.png            (GSR2: blobs + residual, 1x only)
+//   gsq_view IN.gsr OUT.png            (GSR2/GSR3: blobs + residual, 1x only)
 // Build: g++ -O3 -march=native -std=c++17 gsq_view.cpp -o gsq_view.exe -static
 #include <chrono>
 #include <cstdio>
@@ -90,13 +90,13 @@ int main(int argc, char** argv) {
     auto t0 = clk::now();
     std::ifstream in(argv[1], std::ios::binary);
     std::vector<uint8_t> buf((std::istreambuf_iterator<char>(in)), {});
-    if (buf.size() >= 4 && std::memcmp(buf.data(), "GSR2", 4) == 0) {
+    if (buf.size() >= 4 && (std::memcmp(buf.data(), "GSR2", 4) == 0 || std::memcmp(buf.data(), "GSR3", 4) == 0)) {
         int w, h;
         std::vector<uint8_t> px;
         try { px = gsr::decode(buf, &w, &h); } catch (const std::exception& e) { std::cerr << e.what() << "\n"; return 1; }
         auto t1 = clk::now();
         write_png(argv[2], px, w, h);
-        std::printf("GSR2, %zu bytes -> %dx%d | decode %.1f ms\n", buf.size(), w, h, ms(t0, t1));
+        std::printf("GSR, %zu bytes -> %dx%d | decode %.1f ms\n", buf.size(), w, h, ms(t0, t1));
         return 0;
     }
     gsq::Blobs B;
