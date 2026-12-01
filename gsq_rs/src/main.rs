@@ -13,7 +13,8 @@ const MAGIC: &[u8; 4] = b"GSQ3"; // GSQ3: per-blob patch radius min(R, ceil(CUT*
 const MAGIC4: &[u8; 4] = b"GSQ4"; // GSQ4: flags byte (bit 0 Beta, 7th channel log k;
                                   // bit 1 adaptive shape precision + f32 aref + u8 G;
                                   // bit 2 symbol layer + u16 P + u32 C + u8 copy_e;
-                                  // bit 3 boxes + u32 count), base step 1/510
+                                  // bit 3 boxes + u32 count; bit 4 gradient boxes:
+                                  // has-gradient flag, gx rgb, gy rgb), base step 1/510
 const KMIN: f32 = 0.25;
 const KMAX: f32 = 12.0;
 const CUT: f32 = 4.0;
@@ -34,6 +35,7 @@ pub struct Blobs {
     pub k: Vec<f32>,      // Beta sharpness per blob; empty = Gaussians
     pub boxes: Vec<[i64; 4]>, // x0 y0 x1 y1, pixel-aligned, add their colour
     pub box_rgb: Vec<[f32; 3]>,
+    pub box_grad: Vec<[f32; 6]>, // gx rgb, gy rgb (total change across the box); empty = flat
 }
 
 fn rd<const N: usize>(b: &[u8], o: usize) -> [u8; N] {
@@ -143,6 +145,7 @@ pub fn decode(buf: &[u8]) -> Result<Blobs, String> {
     let adaptive = flags & 2 == 2;
     let symb = flags & 4 == 4;
     let hasb = flags & 8 == 8;
+    let hasg = hasb && flags & 16 == 16;
     let (mut aref, mut gmax) = (0f64, 0i64);
     if adaptive {
         if buf.len() < o + 5 {
@@ -172,7 +175,7 @@ pub fn decode(buf: &[u8]) -> Result<Blobs, String> {
     }
     let nch = if beta { 7 } else { 6 };
     let na = nch + if adaptive { 6 * gmax as usize } else { 0 };
-    let nheads = 4 + na + if symb { 1 + na + 2 + 3 } else { 0 } + if hasb { 7 } else { 0 };
+    let nheads = 4 + na + if symb { 1 + na + 2 + 3 } else { 0 } + if hasb { 7 } else { 0 } + if hasg { 7 } else { 0 };
     let minimum = o + 4 * nch + (if compact { 2 } else { 7 }) * nheads;
     if buf.len() < minimum {
         return Err("truncated header".into());
@@ -294,9 +297,24 @@ pub fn decode(buf: &[u8]) -> Result<Blobs, String> {
             box_rgb.push([0, 1, 2].map(|j| (c[4 + j][b] as f64 / 510.0) as f32));
         }
     }
+    let mut box_grad = Vec::new();
+    if hasg {
+        let has = d.ints(nbox, heads[hi + 7]);
+        let ng = has.iter().filter(|&&v| v != 0).count();
+        let g: Vec<Vec<i64>> = (0..6).map(|j| d.ints(ng, heads[hi + 8 + j])).collect();
+        let mut i = 0;
+        for b in 0..nbox {
+            if has[b] != 0 {
+                box_grad.push([0, 1, 2, 3, 4, 5].map(|j| (g[j][i] as f64 / 510.0) as f32));
+                i += 1;
+            } else {
+                box_grad.push([0.0; 6]);
+            }
+        }
+    }
     let bs = if v4 { 510.0 } else { 127.5 };
     let base = base_q.iter().map(|&q| q as f32 / bs - 0.5).collect();
-    Ok(Blobs { h, w, r, xy, l, rgb, base, bh, bw, cut, k: kb, boxes, box_rgb })
+    Ok(Blobs { h, w, r, xy, l, rgb, base, bh, bw, cut, k: kb, boxes, box_rgb, box_grad })
 }
 
 /// PyTorch bicubic (A = -0.75, align_corners = False, edge clamp).
@@ -398,14 +416,27 @@ pub fn render(bl: &Blobs, scale: f32) -> (usize, usize, Vec<f32>) {
         });
     }
     bicubic(&bl.base, bl.bh, bl.bw, oh, ow, &mut img);
-    for (b, c) in bl.boxes.iter().zip(&bl.box_rgb) {
+    for (bi, (b, c)) in bl.boxes.iter().zip(&bl.box_rgb).enumerate() {
+        let g = bl.box_grad.get(bi).copied().unwrap_or([0.0; 6]);
+        let grad = g.iter().any(|&v| v != 0.0);
+        let (sx0, sy0) = (b[0] as f64, b[1] as f64);
+        let (sw, sh) = ((b[2] - b[0]) as f64, (b[3] - b[1]) as f64);
         // corners rounded to whole pixels at other scales
         let sc = |v: i64, lim: usize| ((v as f64 * scale as f64).round_ties_even() as i64).clamp(0, lim as i64) as usize;
         let (x0, y0, x1, y1) = (sc(b[0], ow), sc(b[1], oh), sc(b[2], ow), sc(b[3], oh));
         for y in y0..y1 {
             for x in x0..x1 {
+                let (tx, ty) = if grad {
+                    (((x as f64 + 0.5) / scale as f64 - sx0) / sw - 0.5, ((y as f64 + 0.5) / scale as f64 - sy0) / sh - 0.5)
+                } else {
+                    (0.0, 0.0)
+                };
                 for ch in 0..3 {
-                    img[(y * ow + x) * 3 + ch] += c[ch];
+                    let mut v = c[ch] as f64;
+                    if grad {
+                        v += g[ch] as f64 * tx + g[3 + ch] as f64 * ty;
+                    }
+                    img[(y * ow + x) * 3 + ch] += v as f32;
                 }
             }
         }

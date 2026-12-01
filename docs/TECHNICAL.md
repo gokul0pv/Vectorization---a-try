@@ -46,6 +46,10 @@ Then come the learned steps and one 7-byte header per coded column, then the ari
 
 `GSQ5` replaces the seven-byte column headers in `GSQ4` with pairs of unsigned LEB128 integers. The first is `((alphabet_size - 1) << 3) | mode`. For mode 1, write `1` and infer an alphabet size of 64. The second is the minimum encoded with signed 32-bit ZigZag. The arithmetic-coded body and all other fields use the GSQ4 layout. GSQ5 is the default encoder output; pass `--gsq4` to `bench.py` (or `compact=False` to `sq.encode`) for the old layout. All three updated decoders accept it.
 
+### Gradient boxes (flag bit 4)
+
+With flag bit 3 (boxes), bit 4 adds a linear gradient to some boxes. After the seven box columns come a 0/1 column (this box has a gradient, same reading order) and six columns `gx r,g,b`, `gy r,g,b` for the boxes marked 1 (step 1/510, total colour change across the box). A gradient box adds `rgb + gx*((u-x0)/w - 0.5) + gy*((v-y0)/h - 0.5)` at each point (u, v) in source pixels, so it draws at any scale. `rects.find_grads` finds them: pixels with near-zero second differences, grouped into components, kept when one plane fits every channel within 2.5 levels and changes by at least 6. Flat stripes inside a gradient box are dropped. The slopes are trained together with the blobs. On `testimgs/ui2.png` (made by `make_tests.py ui2`: gradient header, thumbnails, buttons) boxes went from 746 stripes to 158 boxes (9 gradients) and files are 44% smaller at the same quality (BD-rate, `exp_gradboxes.py`). On the flat `ui.png` nothing changes. AVIF is still ahead on both. All three decoders read it and agree within 1 level at 1x and 4x. `GSQ_GRAD_BOXES=0` turns detection off.
+
 ## Run
 
 ```

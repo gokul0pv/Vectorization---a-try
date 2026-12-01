@@ -1,7 +1,8 @@
 """Make synthetic screenshot-type test images (no real screen content).
-Writes testimgs/doc.png, chart.png, ui.png at 512x320."""
+Writes testimgs/doc.png, chart.png, ui.png and ui2.png (gradients) at 512x320."""
 import math
 import random
+import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -74,6 +75,51 @@ def ui():
     return im
 
 
-for name, fn in (("doc", doc), ("chart", chart), ("ui", ui)):
+def _grad(im, box, c0, c1, radius=0, vertical=True):
+    """Linear gradient from c0 to c1 inside box, optionally with rounded corners."""
+    x0, y0, x1, y1 = box
+    w, h = x1 - x0, y1 - y0
+    g = Image.new("RGB", (w, h))
+    n = h if vertical else w
+    for i in range(n):
+        t = i / max(n - 1, 1)
+        c = tuple(round(a + (b - a) * t) for a, b in zip(c0, c1))
+        ImageDraw.Draw(g).line((0, i, w, i) if vertical else (i, 0, i, h), fill=c)
+    mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, w - 1, h - 1), radius, fill=255)
+    im.paste(g, (x0, y0), mask)
+
+
+def ui2():
+    """A modern-style screen: gradient header, gradient cards and buttons."""
+    r = random.Random(1)
+    im = Image.new("RGB", (W, H), (246, 247, 251))
+    d = ImageDraw.Draw(im)
+    _grad(im, (0, 0, W, 40), (79, 70, 229), (124, 58, 237), vertical=False)
+    d.text((14, 10), "Inspector", font=f(15), fill="white")
+    _grad(im, (0, 40, 120, H), (255, 255, 255), (235, 238, 245))
+    for i, name in enumerate(["Home", "Jobs", "Results", "Models", "Settings"]):
+        if i == 1:
+            _grad(im, (6, 50 + i * 34, 114, 78 + i * 34), (224, 231, 255), (199, 210, 254), radius=8, vertical=False)
+        d.ellipse((14, 58 + i * 34, 26, 70 + i * 34), fill=(100, 116, 139))
+        d.text((34, 55 + i * 34), name, font=f(13), fill=(30, 41, 59))
+    for row in range(2):
+        for c in range(3):
+            x, y = 134 + c * 124, 52 + row * 132
+            d.rounded_rectangle((x, y, x + 114, y + 120), 10, fill="white", outline=(226, 232, 240))
+            c0 = (r.randint(120, 230), r.randint(120, 230), r.randint(120, 230))
+            c1 = (r.randint(60, 200), r.randint(60, 200), r.randint(60, 200))
+            _grad(im, (x + 8, y + 8, x + 107, y + 71), c0, c1, radius=6, vertical=r.random() > 0.5)
+            d.text((x + 8, y + 76), f"Job {row * 3 + c + 1}", font=f(13), fill=(15, 23, 42))
+            ok = r.random() > 0.3
+            top, bot = ((134, 239, 172), (34, 197, 94)) if ok else ((252, 165, 165), (239, 68, 68))
+            _grad(im, (x + 8, y + 96, x + 53, y + 113), top, bot, radius=8)
+            d.text((x + 13, y + 97), "PASS" if ok else "FAIL", font=f(11), fill="white")
+    return im
+
+
+for name, fn in (("doc", doc), ("chart", chart), ("ui", ui), ("ui2", ui2)):
+    if len(sys.argv) > 1 and name not in sys.argv[1:]:
+        continue
     fn().save(OUT / f"{name}.png")
     print(OUT / f"{name}.png")

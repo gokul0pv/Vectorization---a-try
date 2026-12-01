@@ -84,15 +84,17 @@ def verify():
     rust = ROOT / "gsq_rs" / "target" / "release" / "gsq_view.exe"
     paths = sorted((ROOT / "samples").glob("*/*.gsq"))
     paths += [OUT / "ui_8000_sq_0.05_beta.gsq", OUT / "ui_300_sq_0.05_sym.gsq"]
+    paths += [p for p in [OUT / "gradtest.gsq"] if p.exists()]     # gradient boxes (GSQ5)
     rows = []
     for path in paths:
         original = path.read_bytes()
-        compact = sq.compact_headers(original)
+        compact = original if original[:4] == sq.MAGIC_COMPACT else sq.compact_headers(original)
         before, after = (sq.decode(buf, device="cpu") for buf in (original, compact))
         assert all(torch.equal(v, after[k]) if isinstance(v, torch.Tensor) else v == after[k]
                    for k, v in before.items())
         with torch.no_grad():
             python = (render_decoded(after).clamp(0, 1) * 255).round().to(torch.int16).numpy()
+            python4 = (render_decoded(after, 4.0).clamp(0, 1) * 255).round().to(torch.int16).numpy()
         for name, decoder in (("cpp", DECODER), ("rust", rust)):
             with tempfile.TemporaryDirectory(dir=WORK) as temp:
                 outputs = []
@@ -106,8 +108,10 @@ def verify():
                 assert np.array_equal(outputs[0], outputs[1])
                 assert np.array_equal(outputs[2], outputs[3])
                 diff = int(np.abs(outputs[0] - python).max())
-                assert diff <= 1, (path.name, str(decoder), diff)
-                rows.append(dict(file=path.name, decoder=name, max_python_difference=diff))
+                diff4 = int(np.abs(outputs[2] - python4).max())
+                assert diff <= 1 and diff4 <= 1, (path.name, str(decoder), diff, diff4)
+                rows.append(dict(file=path.name, decoder=name, max_python_difference=diff,
+                                 max_python_difference_4x=diff4))
         print(path.name, "verified", flush=True)
     save_results("verify", rows)
 
@@ -156,7 +160,7 @@ def free_attributes(buf):
     aref, groups = struct.unpack_from("<fB", buf, 18) if flags & 2 else (None, 0)
     nch = 6 + (flags & 1)
     na = sq._n_attr_cols(nch, aref, groups)
-    count = 4 + na + (6 + na if flags & 4 else 0) + (7 if flags & 8 else 0)
+    count = 4 + na + (6 + na if flags & 4 else 0) + (7 if flags & 8 else 0) + (7 if flags & 16 else 0)
     offset = 18 + (5 if flags & 2 else 0) + (7 if flags & 4 else 0) + (4 if flags & 8 else 0)
     steps = np.frombuffer(buf, dtype="<f4", count=nch, offset=offset)
     heads, offset = sq._read_heads(buf, offset + 4 * nch, count, compact=False)

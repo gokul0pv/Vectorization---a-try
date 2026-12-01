@@ -16,7 +16,7 @@ import numpy as np
 import torch
 from PIL import Image
 
-from gsimg import codec, sq, symbols
+from gsimg import codec, rects, sq, symbols
 from gsimg.codec import render_decoded
 from gsimg.model import fit, psnr
 
@@ -94,7 +94,7 @@ def bytes_for(pts, target_psnr):
 def cached_fit(name, tgt, N, iters, beta=False, img=None):
     """img given = try the symbol layer (repeated shapes); plain fit if none found."""
     CACHE.mkdir(parents=True, exist_ok=True)
-    f = CACHE / f"{name}_{tgt.shape[1]}_{N}_{iters}_r20{'_beta' if beta else ''}{'_layers' if img is not None else ''}.pt"
+    f = CACHE / f"{name}_{tgt.shape[1]}_{N}_{iters}_r20{'_beta' if beta else ''}{'_layers' + ('g' if rects.GRAD_BOXES else '') if img is not None else ''}.pt"
     if f.exists():
         return torch.load(f, weights_only=False)
     m = symbols.fit_auto(img, tgt, N, iters, log=print) if img is not None else None

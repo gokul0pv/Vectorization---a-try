@@ -2,7 +2,8 @@
 //   GSQ2: 6 channels, base step 1/127.5
 //   GSQ4: flags byte (bit 0: Beta blobs, 7th channel log k; bit 1: adaptive shape
 //         precision, then float aref + uint8 G; bit 2: symbol layer, then uint16 P +
-//         uint32 C + uint8 copy_e; bit 3: boxes, then uint32 count), base step 1/510
+//         uint32 C + uint8 copy_e; bit 3: boxes, then uint32 count; bit 4: gradient
+//         boxes, 7 more columns: has-gradient flag, gx rgb, gy rgb), base step 1/510
 //   GSQ5: same as GSQ4 with variable-length column headers
 // Exact port of gsimg/sq.py decode + gsimg/model.py render (C++17, no deps).
 //
@@ -158,6 +159,7 @@ struct Blobs {
     std::vector<float> k;            // Beta sharpness per blob; empty = Gaussians
     std::vector<int32_t> boxes;      // N*4 x0 y0 x1 y1 (pixel-aligned, add their colour)
     std::vector<float> box_rgb;      // N*3
+    std::vector<float> box_grad;     // N*6 gx rgb, gy rgb (total change across the box); empty = flat
     size_t size() const { return xy.size() / 2; }
 };
 
@@ -177,6 +179,7 @@ inline Blobs decode(const std::vector<uint8_t>& buf) {
     size_t o = 17;
     const uint8_t flags = v4 ? p[o++] : 0;
     const bool beta = flags & 1, adaptive = flags & 2, symb = flags & 4, hasb = flags & 8;
+    const bool hasg = hasb && (flags & 16);
     double aref = 0; int G = 0;
     if (adaptive) {
         if (buf.size() < o + 5) throw std::runtime_error("truncated header");
@@ -194,7 +197,7 @@ inline Blobs decode(const std::vector<uint8_t>& buf) {
         NB = rd<uint32_t>(p + o); o += 4;
     }
     const int nch = beta ? 7 : 6, na = nch + (adaptive ? 6 * G : 0);
-    const int nheads = 4 + na + (symb ? 1 + na + 2 + 3 : 0) + (hasb ? 7 : 0);
+    const int nheads = 4 + na + (symb ? 1 + na + 2 + 3 : 0) + (hasb ? 7 : 0) + (hasg ? 7 : 0);
     const size_t minimum = o + 4 * nch + (compact ? 2 : 7) * size_t(nheads);
     if (buf.size() < minimum) throw std::runtime_error("truncated header");
     float steps[7];
@@ -326,6 +329,19 @@ inline Blobs decode(const std::vector<uint8_t>& buf) {
             B.boxes.insert(B.boxes.end(), {int32_t(c[1][b]), int32_t(y0), int32_t(c[1][b] + c[2][b]), int32_t(y0 + c[3][b])});
             for (int j = 0; j < 3; ++j) B.box_rgb.push_back(float(double(c[size_t(4 + j)][b]) / 510.0));
         }
+        if (hasg) {   // has-gradient flag per box, then gx rgb, gy rgb for flagged boxes
+            std::vector<int64_t> has = d.ints(NB, heads[hi++]);
+            size_t ng = 0;
+            for (auto v : has) ng += v != 0;
+            std::vector<std::vector<int64_t>> g(6);
+            for (int j = 0; j < 6; ++j) g[size_t(j)] = d.ints(ng, heads[hi++]);
+            B.box_grad.assign(NB * 6, 0.f);
+            for (size_t b = 0, i = 0; b < NB; ++b)
+                if (has[b]) {
+                    for (int j = 0; j < 6; ++j) B.box_grad[b * 6 + size_t(j)] = float(double(g[size_t(j)][i]) / 510.0);
+                    ++i;
+                }
+        }
     }
     B.base.resize(base_q.size());
     const float bs = v4 ? 510.f : 127.5f;
@@ -422,9 +438,21 @@ inline std::vector<float> render(const Blobs& B, float scale, int* out_w, int* o
         auto sc = [&](int32_t v, int lim) { return std::clamp(int(std::nearbyint(double(v) * scale)), 0, lim); };
         int x0 = sc(B.boxes[4 * b], ow), y0 = sc(B.boxes[4 * b + 1], oh);
         int x1 = sc(B.boxes[4 * b + 2], ow), y1 = sc(B.boxes[4 * b + 3], oh);
-        for (int y = y0; y < y1; ++y)
-            for (int x = x0; x < x1; ++x)
-                for (int ch = 0; ch < 3; ++ch) out[(size_t(y) * ow + x) * 3 + ch] += B.box_rgb[3 * b + ch];
+        const float* g = B.box_grad.empty() ? nullptr : &B.box_grad[6 * b];
+        const bool grad = g && (g[0] || g[1] || g[2] || g[3] || g[4] || g[5]);
+        const double sx0 = B.boxes[4 * b], sy0 = B.boxes[4 * b + 1];
+        const double sw = B.boxes[4 * b + 2] - sx0, sh = B.boxes[4 * b + 3] - sy0;
+        for (int y = y0; y < y1; ++y) {
+            const double ty = ((y + 0.5) / scale - sy0) / sh - 0.5;
+            for (int x = x0; x < x1; ++x) {
+                const double tx = grad ? ((x + 0.5) / scale - sx0) / sw - 0.5 : 0.0;
+                for (int ch = 0; ch < 3; ++ch) {
+                    double v = B.box_rgb[3 * b + ch];
+                    if (grad) v += double(g[ch]) * tx + double(g[3 + ch]) * ty;
+                    out[(size_t(y) * ow + x) * 3 + ch] += float(v);
+                }
+            }
+        }
     }
     *out_w = ow; *out_h = oh;
     return out;

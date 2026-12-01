@@ -110,3 +110,79 @@ def init_colours(boxes, target):
         rgb[i] = d
         canvas[y0:y1, x0:x1] += d
     return rgb
+
+
+# ---- gradient boxes (GSQ flag bit 4) ---------------------------------------
+# A gradient box adds  rgb + gx * ((u - x0) / w - 0.5) + gy * ((v - y0) / h - 0.5)
+# at every point (u, v) inside it (source pixel units, pixel centres at +0.5),
+# so rgb stays the box mean and the picture can be drawn at any scale.
+import os as _os
+
+GRAD_BOXES = _os.environ.get("GSQ_GRAD_BOXES", "1") != "0"
+
+
+def find_grads(a8, tol=3, min_side=8, fill=0.6, max_err=2.5, min_change=6.0):
+    """Boxes around regions that are a sloped plane in every channel.
+    Returns int (n, 4) x0 y0 x1 y1 and float (n, 6) plane slopes gx(rgb), gy(rgb)
+    as total change across the box (0..255 units)."""
+    a = a8.astype(np.int32)
+    H, W, _ = a.shape
+    d2x = np.abs(a[:, 2:] - 2 * a[:, 1:-1] + a[:, :-2]).sum(2)
+    d2y = np.abs(a[2:] - 2 * a[1:-1] + a[:-2]).sum(2)
+    s = np.full((H, W), 99, np.int32)
+    s[1:-1, 1:-1] = np.maximum(d2x[1:-1], d2y[:, 1:-1])
+    n, lab, st, _ = cv2.connectedComponentsWithStats((s <= tol).astype(np.uint8), connectivity=4)
+    boxes, slopes = [], []
+    for i in range(1, n):
+        x, y, w, h, area = st[i]
+        if min(w, h) < min_side or area < fill * w * h:
+            continue
+        x0, y0, x1, y1 = max(x - 1, 0), max(y - 1, 0), min(x + w + 1, W), min(y + h + 1, H)
+        ys, xs = np.nonzero(lab[y0:y1, x0:x1] == i)
+        bw, bh = x1 - x0, y1 - y0
+        u = (xs + 0.5) / bw - 0.5
+        v = (ys + 0.5) / bh - 0.5
+        A = np.stack([np.ones_like(u), u, v], 1)
+        vals = a[y0 + ys, x0 + xs].astype(np.float64)
+        coef, *_ = np.linalg.lstsq(A, vals, rcond=None)
+        err = np.abs(A @ coef - vals).max()
+        if err > max_err or np.abs(coef[1:]).max() < min_change:
+            continue
+        boxes.append((x0, y0, x1, y1))
+        slopes.append(np.r_[coef[1], coef[2]])
+    return np.array(boxes, np.int64).reshape(-1, 4), np.array(slopes, np.float64).reshape(-1, 6)
+
+
+def find_rects_grad(a, **kw):
+    """find_rects plus gradient boxes. Flat boxes lying inside a gradient box
+    (the 1 px stripes a gradient breaks into) are dropped.
+    Returns boxes (n, 4), slopes (n, 6) in 0..1 units (zero for flat boxes)."""
+    flat = find_rects(a, **kw)
+    if not GRAD_BOXES:
+        return flat, np.zeros((len(flat), 6))
+    gb, gs = find_grads(a.astype(np.uint8))
+    if len(gb):
+        inside = np.zeros(len(flat), bool)
+        for x0, y0, x1, y1 in gb:
+            inside |= (flat[:, 0] >= x0) & (flat[:, 1] >= y0) & (flat[:, 2] <= x1) & (flat[:, 3] <= y1)
+        flat = flat[~inside]
+    boxes = np.concatenate([flat, gb])
+    slopes = np.concatenate([np.zeros((len(flat), 6)), gs / 255.0])
+    return boxes, slopes
+
+
+def render_grads(boxes, grad, H, W, scale=1.0, src=None):
+    """Gradient part of the box layer. boxes (n, 4) at output resolution,
+    src (n, 4) the same boxes in source pixels (defaults to boxes),
+    grad (n, 6) total change gx(rgb), gy(rgb). Exact affine maps via prefix sums."""
+    src = boxes if src is None else src
+    sx0, sy0, sx1, sy1 = src.to(grad.dtype).unbind(1)
+    w, h = sx1 - sx0, sy1 - sy0
+    gx, gy = grad[:, :3], grad[:, 3:]
+    const = -gx * (sx0 / w + 0.5)[:, None] - gy * (sy0 / h + 0.5)[:, None]
+    A = render_rects(boxes, const, H, W)
+    BX = render_rects(boxes, gx / w[:, None], H, W)
+    CY = render_rects(boxes, gy / h[:, None], H, W)
+    u = ((torch.arange(W, device=grad.device, dtype=grad.dtype) + 0.5) / scale)[None, :, None]
+    v = ((torch.arange(H, device=grad.device, dtype=grad.dtype) + 0.5) / scale)[:, None, None]
+    return A + u * BX + v * CY

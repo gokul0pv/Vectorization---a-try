@@ -17,7 +17,7 @@ import torch.nn.functional as F
 from . import ac
 from .codec import feat_to_L, shape_feat
 from .model import CUT, KMAX, KMIN, base_shape, psnr, render
-from .rects import render_rects
+from .rects import render_grads, render_rects
 
 # GSQ2: 6 channels, base step 1/127.5.  (GSQ3 = per-blob patch radius rule; off, see model.CUT)
 # GSQ4: + flags byte after the header (bit 0: Beta blobs, 7th channel log k;
@@ -34,6 +34,10 @@ from .rects import render_rects
 #       bit 3: boxes (gsimg/rects.py), followed by uint32 B: pixel-aligned
 #       boxes that add a colour (step 1/BOX_S), coded in reading order
 #       (row delta, x0, width, height, r, g, b).
+#       bit 4 (with bit 3): gradient boxes. After the 7 box columns: one 0/1
+#       column (box has a gradient, same order), then gx r,g,b and gy r,g,b
+#       (step 1/BOX_S, total change across the box) for the boxes with 1.
+#       A gradient box adds rgb + gx*((u-x0)/w - 0.5) + gy*((v-y0)/h - 0.5).
 MAGIC_OLD, MAGIC = b"GSQ2", b"GSQ4"
 MAGIC_COMPACT = b"GSQ5"
 BASE_SCALE = {MAGIC_OLD: 127.5, MAGIC: 510.0, MAGIC_COMPACT: 510.0}
@@ -125,6 +129,11 @@ class SQ(torch.nn.Module):
         if self.has_boxes:
             self.boxes = m.boxes.clone()
             self.brgb = P(m.brgb.detach().clone())
+        gidx = getattr(m, "gidx", None)
+        self.has_grad = self.has_boxes and gidx is not None and len(gidx) > 0
+        if self.has_grad:
+            self.gidx = gidx.clone()
+            self.bgrad = P(m.bgrad.detach().clone())
         L, rgb = m.L(), m.rgb
         if self.sym:
             L, rgb = torch.cat([L, m.proto_L()]), torch.cat([rgb, m.prgb])
@@ -209,11 +218,16 @@ class SQ(torch.nn.Module):
     def box_rgb(self):
         return _ste(self.brgb, torch.round(self.brgb * BOX_S) / BOX_S)
 
+    def box_grad(self):
+        return _ste(self.bgrad, torch.round(self.bgrad * BOX_S) / BOX_S)
+
     def forward(self):
         xy, L, rgb, base, bits, k = self.parts()
         img = render(xy, L, rgb, base, self.H, self.W, self.R, k=k)
         if self.has_boxes:
             img = img + render_rects(self.boxes, self.box_rgb(), self.H, self.W)
+        if self.has_grad:
+            img = img + render_grads(self.boxes[self.gidx], self.box_grad(), self.H, self.W)
         return img, bits
 
     @torch.no_grad()
@@ -329,7 +343,8 @@ def _mix(q):
 
 def _sym_groups(q, lr):
     g = [{"params": [q.pxy], "lr": lr}, {"params": [q.off], "lr": lr / 2}] if q.sym else []
-    return g + ([{"params": [q.brgb], "lr": lr / 5}] if q.has_boxes else [])
+    g += [{"params": [q.brgb], "lr": lr / 5}] if q.has_boxes else []
+    return g + ([{"params": [q.bgrad], "lr": lr / 5}] if q.has_grad else [])
 
 
 def train(m, target, lam=0.2, iters_a=1000, iters_b=600, k=K_POS, log=None):
@@ -470,7 +485,7 @@ def compact_headers(buf):
     adaptive, symbols, boxes = flags & 2, flags & 4, flags & 8
     nch = 6 + (flags & 1)
     na = _n_attr_cols(nch, True if adaptive else None, buf[22] if adaptive else 0)
-    count = 4 + na + (6 + na if symbols else 0) + (7 if boxes else 0)
+    count = 4 + na + (6 + na if symbols else 0) + (7 if boxes else 0) + (7 if flags & 16 else 0)
     offset = 18 + (5 if adaptive else 0) + (7 if symbols else 0) + (4 if boxes else 0) + 4 * nch
     heads, body = _read_heads(buf, offset, count, compact=False)
     return MAGIC_COMPACT + buf[4:offset] + _pack_heads(heads, compact=True) + buf[body:]
@@ -515,7 +530,7 @@ def encode(q, compact=True):
         enc = ac.Encoder()
         heads = [ac.put_ints(enc, c) for c in [base, counts, dx, yin] + _attr_cols(sym, steps, q.aref, q.G)]
         enc.raw_many(frac.reshape(-1), np.repeat(e, 2))
-        flags = int(q.beta) | (2 if adaptive else 0) | (4 if q.sym else 0) | (8 if q.has_boxes else 0)
+        flags = int(q.beta) | (2 if adaptive else 0) | (4 if q.sym else 0) | (8 if q.has_boxes else 0) | (16 if q.has_grad else 0)
         extra = b""
         if q.sym:
             P = q.n_protos
@@ -538,6 +553,13 @@ def encode(q, compact=True):
             bx = q.boxes.cpu().numpy()
             bq = np.round(q.brgb.double().cpu().numpy() * BOX_S).astype(np.int64)
             heads += [ac.put_ints(enc, c) for c in _box_cols(bx, bq)]
+            if q.has_grad:
+                gq = np.zeros((len(bx), 6), np.int64)
+                gq[q.gidx.cpu().numpy()] = np.round(q.bgrad.double().cpu().numpy() * BOX_S).astype(np.int64)
+                order = np.lexsort((bx[:, 0], bx[:, 1]))
+                gq = gq[order]
+                has = (gq != 0).any(1)
+                heads += [ac.put_ints(enc, c) for c in [has.astype(np.int64)] + [gq[has, j] for j in range(6)]]
             extra += struct.pack("<I", len(bx))
         body = enc.finish()
         head = (MAGIC_COMPACT if compact else MAGIC) + struct.pack("<HHBIfB", H, W, R, N, q.k, flags)
@@ -571,7 +593,8 @@ def decode(buf, device="cuda"):
         o += 4
     nch = 7 if beta else 6
     na = _n_attr_cols(nch, aref, G)
-    nheads = 4 + na + ((1 + na + 2 + 3) if symb else 0) + (7 if hasb else 0)
+    hasg = hasb and mg != MAGIC_OLD and bool(fl & 16)
+    nheads = 4 + na + ((1 + na + 2 + 3) if symb else 0) + (7 if hasb else 0) + (7 if hasg else 0)
     steps = np.frombuffer(buf[o:o + 4 * nch], np.float32)
     o += 4 * nch
     heads, o = _read_heads(buf, o, nheads, mg == MAGIC_COMPACT)
@@ -622,16 +645,23 @@ def decode(buf, device="cuda"):
         xy = np.concatenate([xy, (pxy[idx] + cxy[rep]).astype(np.float32)])
         symv = np.concatenate([symv, pv[idx]])
     t = lambda a: torch.as_tensor(a, device=device)
-    boxes = brgb = None
+    boxes = brgb = bgrad = None
     if hasb:
         dyb, x0, bw_, bh_, cr, cg_, cb = (ac.get_ints(dec, NB, heads[hi + j]) for j in range(7))
         hi += 7
         y0 = np.cumsum(dyb)
         boxes = t(np.stack([x0, y0, x0 + bw_, y0 + bh_], 1))
         brgb = t((np.stack([cr, cg_, cb], 1) / BOX_S).astype(np.float32))
+        if hasg:
+            has = ac.get_ints(dec, NB, heads[hi]).astype(bool)
+            ng = int(has.sum())
+            g = np.zeros((NB, 6), np.int64)
+            g[has] = np.stack([ac.get_ints(dec, ng, heads[hi + 1 + j]) for j in range(6)], 1)
+            hi += 7
+            bgrad = t(g / BOX_S)
     v = t(symv.astype(np.float32)) * t(steps.copy())
     base = t(base.reshape(1, 3, bh, bw).astype(np.float32) / BASE_SCALE[mg] - 0.5)
     kb = v[:, 6].exp().clamp(KMIN, KMAX) if beta else None
     return dict(xy=t(xy), L=feat_to_L(v[:, :3]), rgb=ycc2rgb(v[:, 3:6]), base=base, H=H, W=W, R=R, cut=cut, k=kb,
-                boxes=boxes, brgb=brgb,
+                boxes=boxes, brgb=brgb, bgrad=bgrad,
                 n_free=N, n_protos=P, n_proto_blobs=npb, n_copies=C)   # free blobs come first in xy

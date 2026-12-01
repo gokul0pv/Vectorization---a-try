@@ -233,4 +233,11 @@ def render_decoded(d, scale=1.0):
         # boxes are pixel-aligned; at other scales their corners are rounded to whole pixels
         b = torch.round(d["boxes"].double() * s).long()
         img = img + render_rects(b, d["brgb"], H, W)
+        if d.get("bgrad") is not None:
+            from .rects import render_grads
+            g = d["bgrad"]
+            keep = (g != 0).any(1)
+            if keep.any():
+                img = img + render_grads(b[keep], g[keep].double(), H, W, s,
+                                         src=d["boxes"][keep].double()).to(img.dtype)
     return img
