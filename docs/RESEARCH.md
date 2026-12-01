@@ -121,12 +121,14 @@ These are for the "computer can understand the content" goal: editable shapes, n
 | [gsplat](https://github.com/nerfstudio-project/gsplat) (Apache-2.0) | Fast CUDA tile rasteriser with 2D Gaussian support. Faster kernels than ours at high blob counts. |
 | [Cool-Chic](https://github.com/Orange-OpenSource/Cool-Chic) | The strongest open overfitted codec: baseline and hybrid partner. |
 | [CompressAI](https://github.com/InterDigitalInc/CompressAI), `constriction` | Learned-codec baselines; entropy models and ANS coding. |
-| [libjxl](https://github.com/libjxl/libjxl), libavif/libaom, SVT-AV1 | Strong classic baselines (JPEG XL is missing from our charts). |
+| [libjxl](https://github.com/libjxl/libjxl), libavif/libaom, SVT-AV1 | Classic codec baselines used in the current benchmarks. |
 | [DiffVG](https://github.com/BachiLi/diffvg), VTracer, Potrace, [OmniSVG](https://github.com/OmniSVG) | Vectorisation for sharp/flat regions. |
 
 ---
 
-## 9. Plan: what to do next, ranked
+## 9. Original research plan
+
+The table records the plan at the start of the project. Beta blobs, adaptive shape precision, symbol reuse, CUDA graphs, the JPEG XL baseline and the Kodak benchmark are implemented. The [30 November follow-up](FOLLOWUP.md) reports the remaining experiments, including spatial context, faster fitting, the Cool-chic comparison, and a hybrid texture layer.
 
 | # | Step | Based on | Expected effect | Effort |
 |---|---|---|---|---|

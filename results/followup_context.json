@@ -1,0 +1,222 @@
+[
+  {
+    "file": "kodim01_8000_sq_0.2.gsq",
+    "attribute_bytes": 42859,
+    "attribute_bytes_with_headers": 42912,
+    "tile": {
+      "64": {
+        "all_context_bytes": 48099,
+        "selected_context_bytes": 42849,
+        "fitted_grid_bytes": 42916
+      },
+      "128": {
+        "all_context_bytes": 45311,
+        "selected_context_bytes": 42852,
+        "fitted_grid_bytes": 42916
+      },
+      "256": {
+        "all_context_bytes": 43737,
+        "selected_context_bytes": 42857,
+        "fitted_grid_bytes": 42916
+      }
+    }
+  },
+  {
+    "file": "kodim03_8000_sq_0.2.gsq",
+    "attribute_bytes": 35944,
+    "attribute_bytes_with_headers": 35997,
+    "tile": {
+      "64": {
+        "all_context_bytes": 39894,
+        "selected_context_bytes": 35948,
+        "fitted_grid_bytes": 36001
+      },
+      "128": {
+        "all_context_bytes": 37685,
+        "selected_context_bytes": 35948,
+        "fitted_grid_bytes": 36001
+      },
+      "256": {
+        "all_context_bytes": 36627,
+        "selected_context_bytes": 35929,
+        "fitted_grid_bytes": 36001
+      }
+    }
+  },
+  {
+    "file": "kodim07_8000_sq_0.2.gsq",
+    "attribute_bytes": 38992,
+    "attribute_bytes_with_headers": 39046,
+    "tile": {
+      "64": {
+        "all_context_bytes": 42499,
+        "selected_context_bytes": 38988,
+        "fitted_grid_bytes": 39050
+      },
+      "128": {
+        "all_context_bytes": 40691,
+        "selected_context_bytes": 38996,
+        "fitted_grid_bytes": 39050
+      },
+      "256": {
+        "all_context_bytes": 39778,
+        "selected_context_bytes": 38996,
+        "fitted_grid_bytes": 39050
+      }
+    }
+  },
+  {
+    "file": "kodim13_8000_sq_0.2.gsq",
+    "attribute_bytes": 46166,
+    "attribute_bytes_with_headers": 46219,
+    "tile": {
+      "64": {
+        "all_context_bytes": 50339,
+        "selected_context_bytes": 46166,
+        "fitted_grid_bytes": 46223
+      },
+      "128": {
+        "all_context_bytes": 47891,
+        "selected_context_bytes": 46168,
+        "fitted_grid_bytes": 46223
+      },
+      "256": {
+        "all_context_bytes": 46719,
+        "selected_context_bytes": 46168,
+        "fitted_grid_bytes": 46223
+      }
+    }
+  },
+  {
+    "file": "kodim19_8000_sq_0.2.gsq",
+    "attribute_bytes": 38644,
+    "attribute_bytes_with_headers": 38700,
+    "tile": {
+      "64": {
+        "all_context_bytes": 42454,
+        "selected_context_bytes": 38633,
+        "fitted_grid_bytes": 38704
+      },
+      "128": {
+        "all_context_bytes": 40241,
+        "selected_context_bytes": 38641,
+        "fitted_grid_bytes": 38704
+      },
+      "256": {
+        "all_context_bytes": 39204,
+        "selected_context_bytes": 38632,
+        "fitted_grid_bytes": 38704
+      }
+    }
+  },
+  {
+    "file": "kodim24_8000_sq_0.2.gsq",
+    "attribute_bytes": 45240,
+    "attribute_bytes_with_headers": 45292,
+    "tile": {
+      "64": {
+        "all_context_bytes": 50032,
+        "selected_context_bytes": 45236,
+        "fitted_grid_bytes": 45296
+      },
+      "128": {
+        "all_context_bytes": 47543,
+        "selected_context_bytes": 45239,
+        "fitted_grid_bytes": 45296
+      },
+      "256": {
+        "all_context_bytes": 46100,
+        "selected_context_bytes": 45241,
+        "fitted_grid_bytes": 45296
+      }
+    }
+  },
+  {
+    "file": "doc.gsq",
+    "attribute_bytes": 1034,
+    "attribute_bytes_with_headers": 1078,
+    "tile": {
+      "64": {
+        "all_context_bytes": 1122,
+        "selected_context_bytes": 1030,
+        "fitted_grid_bytes": 1082
+      },
+      "128": {
+        "all_context_bytes": 1097,
+        "selected_context_bytes": 1034,
+        "fitted_grid_bytes": 1082
+      },
+      "256": {
+        "all_context_bytes": 1057,
+        "selected_context_bytes": 1036,
+        "fitted_grid_bytes": 1082
+      }
+    }
+  },
+  {
+    "file": "earthrise.gsq",
+    "attribute_bytes": 32917,
+    "attribute_bytes_with_headers": 32972,
+    "tile": {
+      "64": {
+        "all_context_bytes": 34791,
+        "selected_context_bytes": 32921,
+        "fitted_grid_bytes": 32976
+      },
+      "128": {
+        "all_context_bytes": 33596,
+        "selected_context_bytes": 32878,
+        "fitted_grid_bytes": 32976
+      },
+      "256": {
+        "all_context_bytes": 33194,
+        "selected_context_bytes": 32871,
+        "fitted_grid_bytes": 32976
+      }
+    }
+  },
+  {
+    "file": "ribbons.gsq",
+    "attribute_bytes": 18822,
+    "attribute_bytes_with_headers": 18877,
+    "tile": {
+      "64": {
+        "all_context_bytes": 20408,
+        "selected_context_bytes": 18826,
+        "fitted_grid_bytes": 18881
+      },
+      "128": {
+        "all_context_bytes": 19688,
+        "selected_context_bytes": 18826,
+        "fitted_grid_bytes": 18881
+      },
+      "256": {
+        "all_context_bytes": 19222,
+        "selected_context_bytes": 18826,
+        "fitted_grid_bytes": 18881
+      }
+    }
+  },
+  {
+    "file": "spheres.gsq",
+    "attribute_bytes": 13115,
+    "attribute_bytes_with_headers": 13165,
+    "tile": {
+      "64": {
+        "all_context_bytes": 14353,
+        "selected_context_bytes": 13119,
+        "fitted_grid_bytes": 13169
+      },
+      "128": {
+        "all_context_bytes": 13440,
+        "selected_context_bytes": 13073,
+        "fitted_grid_bytes": 13169
+      },
+      "256": {
+        "all_context_bytes": 13465,
+        "selected_context_bytes": 13119,
+        "fitted_grid_bytes": 13169
+      }
+    }
+  }
+]

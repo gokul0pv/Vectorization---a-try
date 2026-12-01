@@ -106,11 +106,28 @@ fn read_attrs(
     (sym, mult)
 }
 
-pub fn decode(buf: &[u8]) -> Result<Blobs, String> {
-    if buf.len() < 18 || (&buf[..4] != MAGIC && &buf[..4] != MAGIC4 && &buf[..4] != b"GSQ2") {
-        return Err("not a GSQ2/GSQ3/GSQ4 file".into());
+fn varuint(buf: &[u8], offset: &mut usize) -> Result<u32, String> {
+    let mut value = 0;
+    for shift in (0..35).step_by(7) {
+        let byte = *buf.get(*offset).ok_or("truncated GSQ5 header integer")?;
+        *offset += 1;
+        if shift == 28 && byte > 15 {
+            break;
+        }
+        value |= u32::from(byte & 127) << shift;
+        if byte < 128 {
+            return Ok(value);
+        }
     }
-    let v4 = &buf[..4] == MAGIC4;
+    Err("invalid GSQ5 header integer".into())
+}
+
+pub fn decode(buf: &[u8]) -> Result<Blobs, String> {
+    let compact = buf.starts_with(b"GSQ5");
+    if buf.len() < 18 || (!compact && &buf[..4] != MAGIC && &buf[..4] != MAGIC4 && &buf[..4] != b"GSQ2") {
+        return Err("not a GSQ2/GSQ3/GSQ4/GSQ5 file".into());
+    }
+    let v4 = compact || &buf[..4] == MAGIC4;
     let cut = if &buf[..4] == MAGIC { CUT } else { 0.0 };
     let h = u16::from_le_bytes(rd(buf, 4)) as usize;
     let w = u16::from_le_bytes(rd(buf, 6)) as usize;
@@ -156,19 +173,29 @@ pub fn decode(buf: &[u8]) -> Result<Blobs, String> {
     let nch = if beta { 7 } else { 6 };
     let na = nch + if adaptive { 6 * gmax as usize } else { 0 };
     let nheads = 4 + na + if symb { 1 + na + 2 + 3 } else { 0 } + if hasb { 7 } else { 0 };
-    let hdr = o + 4 * nch + 7 * nheads;
-    if buf.len() < hdr {
+    let minimum = o + 4 * nch + (if compact { 2 } else { 7 }) * nheads;
+    if buf.len() < minimum {
         return Err("truncated header".into());
     }
     let steps: Vec<f32> = (0..nch).map(|j| f32::from_le_bytes(rd(buf, o + 4 * j))).collect();
     o += 4 * nch;
-    let heads: Vec<Head> = (0..nheads)
-        .map(|i| {
-            let p = o + 7 * i;
-            (buf[p], i32::from_le_bytes(rd(buf, p + 1)), i16::from_le_bytes(rd(buf, p + 5)))
-        })
-        .collect();
-    let mut d = ac::Decoder::new(&buf[hdr..]);
+    let mut heads = Vec::with_capacity(nheads);
+    for _ in 0..nheads {
+        if compact {
+            let code = varuint(buf, &mut o)?;
+            let zz = varuint(buf, &mut o)?;
+            let mode = (code & 7) as u8;
+            let alphabet = if mode == 1 { 64 } else { (code >> 3) + 1 };
+            if alphabet > 32767 || (mode == 1 && code != u32::from(mode)) {
+                return Err("invalid GSQ5 column header".into());
+            }
+            heads.push((mode, ((zz >> 1) as i32) ^ -((zz & 1) as i32), alphabet as i16));
+        } else {
+            heads.push((buf[o], i32::from_le_bytes(rd(buf, o + 1)), i16::from_le_bytes(rd(buf, o + 5))));
+            o += 7;
+        }
+    }
+    let mut d = ac::Decoder::new(&buf[o..]);
     let bh = 2.max(h.div_ceil(32));
     let bw = 2.max(w.div_ceil(32));
     let nb = (h + 2 * r) / BAND as usize + 1;

@@ -3,6 +3,7 @@
 //   GSQ4: flags byte (bit 0: Beta blobs, 7th channel log k; bit 1: adaptive shape
 //         precision, then float aref + uint8 G; bit 2: symbol layer, then uint16 P +
 //         uint32 C + uint8 copy_e; bit 3: boxes, then uint32 count), base step 1/510
+//   GSQ5: same as GSQ4 with variable-length column headers
 // Exact port of gsimg/sq.py decode + gsimg/model.py render (C++17, no deps).
 //
 //   gsq::Blobs b = gsq::decode(bytes);          // throws std::runtime_error
@@ -118,6 +119,17 @@ struct Decoder {
 
 template <class T> T rd(const uint8_t* b) { T v; std::memcpy(&v, b, sizeof v); return v; }
 
+inline uint32_t varuint(const std::vector<uint8_t>& buf, size_t& o) {
+    uint32_t value = 0;
+    for (unsigned shift = 0; shift < 35 && o < buf.size(); shift += 7) {
+        uint8_t byte = buf[o++];
+        if (shift == 28 && byte > 15) break;
+        value |= uint32_t(byte & 127) << shift;
+        if (byte < 128) return value;
+    }
+    throw std::runtime_error("invalid GSQ5 header integer");
+}
+
 inline unsigned pos_exp(const int64_t* s, const float* steps, double k, double shape_mult = 1.0) {
     double v[6];
     for (int j = 0; j < 6; ++j) v[j] = double(s[j]) * double(steps[j]) * (j < 3 ? shape_mult : 1.0);
@@ -154,8 +166,9 @@ constexpr float KMIN = 0.25f, KMAX = 12.f;   // gsimg/model.py
 inline Blobs decode(const std::vector<uint8_t>& buf) {
     using namespace detail;
     if (buf.size() < 18) throw std::runtime_error("not a .gsq file");
-    const bool v4 = std::memcmp(buf.data(), "GSQ4", 4) == 0;
-    if (!v4 && std::memcmp(buf.data(), "GSQ2", 4) != 0) throw std::runtime_error("not a GSQ2/GSQ4 file");
+    const bool compact = std::memcmp(buf.data(), "GSQ5", 4) == 0;
+    const bool v4 = compact || std::memcmp(buf.data(), "GSQ4", 4) == 0;
+    if (!v4 && std::memcmp(buf.data(), "GSQ2", 4) != 0) throw std::runtime_error("not a GSQ2/GSQ4/GSQ5 file");
     const uint8_t* p = buf.data();
     Blobs B;
     B.h = rd<uint16_t>(p + 4); B.w = rd<uint16_t>(p + 6); B.r = p[8];
@@ -182,13 +195,25 @@ inline Blobs decode(const std::vector<uint8_t>& buf) {
     }
     const int nch = beta ? 7 : 6, na = nch + (adaptive ? 6 * G : 0);
     const int nheads = 4 + na + (symb ? 1 + na + 2 + 3 : 0) + (hasb ? 7 : 0);
-    const size_t hdr = o + 4 * nch + 7 * size_t(nheads);
-    if (buf.size() < hdr) throw std::runtime_error("truncated header");
+    const size_t minimum = o + 4 * nch + (compact ? 2 : 7) * size_t(nheads);
+    if (buf.size() < minimum) throw std::runtime_error("truncated header");
     float steps[7];
     for (int j = 0; j < nch; ++j, o += 4) steps[j] = rd<float>(p + o);
     std::vector<Decoder::Head> heads(static_cast<size_t>(nheads));
-    for (int i = 0; i < nheads; ++i, o += 7) heads[size_t(i)] = {p[o], rd<int32_t>(p + o + 1), rd<int16_t>(p + o + 5)};
-    Decoder d(p + hdr, buf.size() - hdr);
+    for (auto& h : heads) {
+        if (compact) {
+            uint32_t code = varuint(buf, o), zz = varuint(buf, o);
+            uint8_t mode = uint8_t(code & 7);
+            uint32_t alphabet = mode == 1 ? 64 : (code >> 3) + 1;
+            if (alphabet > 32767 || (mode == 1 && code != mode))
+                throw std::runtime_error("invalid GSQ5 column header");
+            h = {mode, int32_t(zz >> 1) ^ -int32_t(zz & 1), int16_t(alphabet)};
+        } else {
+            h = {p[o], rd<int32_t>(p + o + 1), rd<int16_t>(p + o + 5)};
+            o += 7;
+        }
+    }
+    Decoder d(p + o, buf.size() - o);
     B.bh = std::max(2, (B.h + 31) / 32);
     B.bw = std::max(2, (B.w + 31) / 32);
     const int BAND = 8;

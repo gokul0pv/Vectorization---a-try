@@ -1,0 +1,482 @@
+[
+  {
+    "file": "chart_1000_sq_0.02_sym.gsq",
+    "category": "screen",
+    "gsq4": 7673,
+    "gsq5": 7452
+  },
+  {
+    "file": "chart_1000_sq_0.05_sym.gsq",
+    "category": "screen",
+    "gsq4": 8240,
+    "gsq5": 8022
+  },
+  {
+    "file": "chart_1000_sq_0.2_sym.gsq",
+    "category": "screen",
+    "gsq4": 9256,
+    "gsq5": 9053
+  },
+  {
+    "file": "chart_1000_sq_0.8_sym.gsq",
+    "category": "screen",
+    "gsq4": 9970,
+    "gsq5": 9774
+  },
+  {
+    "file": "chart_2000_sq_0.02_sym.gsq",
+    "category": "screen",
+    "gsq4": 11133,
+    "gsq5": 10906
+  },
+  {
+    "file": "chart_2000_sq_0.05_sym.gsq",
+    "category": "screen",
+    "gsq4": 12330,
+    "gsq5": 12105
+  },
+  {
+    "file": "chart_2000_sq_0.2_sym.gsq",
+    "category": "screen",
+    "gsq4": 14462,
+    "gsq5": 14250
+  },
+  {
+    "file": "chart_2000_sq_0.8_sym.gsq",
+    "category": "screen",
+    "gsq4": 16257,
+    "gsq5": 16056
+  },
+  {
+    "file": "chart_300_sq_0.05_sym.gsq",
+    "category": "screen",
+    "gsq4": 3925,
+    "gsq5": 3717
+  },
+  {
+    "file": "chart_300_sq_0.2_sym.gsq",
+    "category": "screen",
+    "gsq4": 4159,
+    "gsq5": 3953
+  },
+  {
+    "file": "chart_4000_sq_0.02_sym.gsq",
+    "category": "screen",
+    "gsq4": 12874,
+    "gsq5": 12637
+  },
+  {
+    "file": "chart_4000_sq_0.05_sym.gsq",
+    "category": "screen",
+    "gsq4": 14594,
+    "gsq5": 14361
+  },
+  {
+    "file": "chart_4000_sq_0.2_sym.gsq",
+    "category": "screen",
+    "gsq4": 17181,
+    "gsq5": 16955
+  },
+  {
+    "file": "chart_4000_sq_0.8_sym.gsq",
+    "category": "screen",
+    "gsq4": 20815,
+    "gsq5": 20594
+  },
+  {
+    "file": "chart_500_sq_0.02_sym.gsq",
+    "category": "screen",
+    "gsq4": 4805,
+    "gsq5": 4588
+  },
+  {
+    "file": "chart_500_sq_0.05_sym.gsq",
+    "category": "screen",
+    "gsq4": 5146,
+    "gsq5": 4938
+  },
+  {
+    "file": "chart_500_sq_0.2_sym.gsq",
+    "category": "screen",
+    "gsq4": 5600,
+    "gsq5": 5405
+  },
+  {
+    "file": "chart_500_sq_0.8_sym.gsq",
+    "category": "screen",
+    "gsq4": 5901,
+    "gsq5": 5707
+  },
+  {
+    "file": "doc_1000_sq_0.02_sym.gsq",
+    "category": "screen",
+    "gsq4": 8080,
+    "gsq5": 7849
+  },
+  {
+    "file": "doc_1000_sq_0.05_sym.gsq",
+    "category": "screen",
+    "gsq4": 8386,
+    "gsq5": 8158
+  },
+  {
+    "file": "doc_1000_sq_0.2_sym.gsq",
+    "category": "screen",
+    "gsq4": 8763,
+    "gsq5": 8538
+  },
+  {
+    "file": "doc_1000_sq_0.8_sym.gsq",
+    "category": "screen",
+    "gsq4": 9279,
+    "gsq5": 9061
+  },
+  {
+    "file": "doc_2000_sq_0.02_sym.gsq",
+    "category": "screen",
+    "gsq4": 9412,
+    "gsq5": 9177
+  },
+  {
+    "file": "doc_2000_sq_0.05_sym.gsq",
+    "category": "screen",
+    "gsq4": 10062,
+    "gsq5": 9829
+  },
+  {
+    "file": "doc_2000_sq_0.2_sym.gsq",
+    "category": "screen",
+    "gsq4": 11525,
+    "gsq5": 11300
+  },
+  {
+    "file": "doc_2000_sq_0.8_sym.gsq",
+    "category": "screen",
+    "gsq4": 13106,
+    "gsq5": 12890
+  },
+  {
+    "file": "doc_4000_sq_0.02_sym.gsq",
+    "category": "screen",
+    "gsq4": 10333,
+    "gsq5": 10098
+  },
+  {
+    "file": "doc_4000_sq_0.05_sym.gsq",
+    "category": "screen",
+    "gsq4": 11279,
+    "gsq5": 11048
+  },
+  {
+    "file": "doc_4000_sq_0.2_sym.gsq",
+    "category": "screen",
+    "gsq4": 13825,
+    "gsq5": 13592
+  },
+  {
+    "file": "doc_4000_sq_0.8_sym.gsq",
+    "category": "screen",
+    "gsq4": 18263,
+    "gsq5": 18041
+  },
+  {
+    "file": "doc_500_sq_0.02_sym.gsq",
+    "category": "screen",
+    "gsq4": 7867,
+    "gsq5": 7628
+  },
+  {
+    "file": "doc_500_sq_0.05_sym.gsq",
+    "category": "screen",
+    "gsq4": 8183,
+    "gsq5": 7947
+  },
+  {
+    "file": "doc_500_sq_0.2_sym.gsq",
+    "category": "screen",
+    "gsq4": 8597,
+    "gsq5": 8363
+  },
+  {
+    "file": "doc_500_sq_0.8_sym.gsq",
+    "category": "screen",
+    "gsq4": 8968,
+    "gsq5": 8733
+  },
+  {
+    "file": "kodim01_8000_sq_0.2.gsq",
+    "category": "Kodak",
+    "gsq4": 62304,
+    "gsq5": 62214
+  },
+  {
+    "file": "kodim02_8000_sq_0.2.gsq",
+    "category": "Kodak",
+    "gsq4": 55527,
+    "gsq5": 55439
+  },
+  {
+    "file": "kodim03_8000_sq_0.2.gsq",
+    "category": "Kodak",
+    "gsq4": 52471,
+    "gsq5": 52380
+  },
+  {
+    "file": "kodim04_8000_sq_0.2.gsq",
+    "category": "Kodak",
+    "gsq4": 56666,
+    "gsq5": 56576
+  },
+  {
+    "file": "kodim05_8000_sq_0.2.gsq",
+    "category": "Kodak",
+    "gsq4": 65306,
+    "gsq5": 65216
+  },
+  {
+    "file": "kodim06_8000_sq_0.2.gsq",
+    "category": "Kodak",
+    "gsq4": 60944,
+    "gsq5": 60856
+  },
+  {
+    "file": "kodim07_8000_sq_0.2.gsq",
+    "category": "Kodak",
+    "gsq4": 56461,
+    "gsq5": 56372
+  },
+  {
+    "file": "kodim08_8000_sq_0.2.gsq",
+    "category": "Kodak",
+    "gsq4": 66530,
+    "gsq5": 66442
+  },
+  {
+    "file": "kodim09_8000_sq_0.2.gsq",
+    "category": "Kodak",
+    "gsq4": 52955,
+    "gsq5": 52866
+  },
+  {
+    "file": "kodim10_8000_sq_0.2.gsq",
+    "category": "Kodak",
+    "gsq4": 53541,
+    "gsq5": 53453
+  },
+  {
+    "file": "kodim11_8000_sq_0.2.gsq",
+    "category": "Kodak",
+    "gsq4": 59094,
+    "gsq5": 59007
+  },
+  {
+    "file": "kodim12_8000_sq_0.2.gsq",
+    "category": "Kodak",
+    "gsq4": 52200,
+    "gsq5": 52112
+  },
+  {
+    "file": "kodim13_8000_sq_0.2.gsq",
+    "category": "Kodak",
+    "gsq4": 66337,
+    "gsq5": 66247
+  },
+  {
+    "file": "kodim14_8000_sq_0.2.gsq",
+    "category": "Kodak",
+    "gsq4": 62124,
+    "gsq5": 62034
+  },
+  {
+    "file": "kodim15_8000_sq_0.2.gsq",
+    "category": "Kodak",
+    "gsq4": 56252,
+    "gsq5": 56164
+  },
+  {
+    "file": "kodim16_8000_sq_0.2.gsq",
+    "category": "Kodak",
+    "gsq4": 53584,
+    "gsq5": 53495
+  },
+  {
+    "file": "kodim17_8000_sq_0.2.gsq",
+    "category": "Kodak",
+    "gsq4": 53018,
+    "gsq5": 52931
+  },
+  {
+    "file": "kodim18_8000_sq_0.2.gsq",
+    "category": "Kodak",
+    "gsq4": 63215,
+    "gsq5": 63126
+  },
+  {
+    "file": "kodim19_8000_sq_0.2.gsq",
+    "category": "Kodak",
+    "gsq4": 56840,
+    "gsq5": 56752
+  },
+  {
+    "file": "kodim20_8000_sq_0.2.gsq",
+    "category": "Kodak",
+    "gsq4": 53611,
+    "gsq5": 53522
+  },
+  {
+    "file": "kodim21_8000_sq_0.2.gsq",
+    "category": "Kodak",
+    "gsq4": 59541,
+    "gsq5": 59453
+  },
+  {
+    "file": "kodim22_8000_sq_0.2.gsq",
+    "category": "Kodak",
+    "gsq4": 59352,
+    "gsq5": 59264
+  },
+  {
+    "file": "kodim23_8000_sq_0.2.gsq",
+    "category": "Kodak",
+    "gsq4": 50330,
+    "gsq5": 50240
+  },
+  {
+    "file": "kodim24_8000_sq_0.2.gsq",
+    "category": "Kodak",
+    "gsq4": 64619,
+    "gsq5": 64528
+  },
+  {
+    "file": "ui_1000_sq_0.02_sym.gsq",
+    "category": "screen",
+    "gsq4": 5607,
+    "gsq5": 5379
+  },
+  {
+    "file": "ui_1000_sq_0.05_sym.gsq",
+    "category": "screen",
+    "gsq4": 6108,
+    "gsq5": 5885
+  },
+  {
+    "file": "ui_1000_sq_0.2_sym.gsq",
+    "category": "screen",
+    "gsq4": 7014,
+    "gsq5": 6800
+  },
+  {
+    "file": "ui_1000_sq_0.8_sym.gsq",
+    "category": "screen",
+    "gsq4": 8008,
+    "gsq5": 7806
+  },
+  {
+    "file": "ui_2000_sq_0.02_sym.gsq",
+    "category": "screen",
+    "gsq4": 8983,
+    "gsq5": 8757
+  },
+  {
+    "file": "ui_2000_sq_0.05_sym.gsq",
+    "category": "screen",
+    "gsq4": 9988,
+    "gsq5": 9765
+  },
+  {
+    "file": "ui_2000_sq_0.2_sym.gsq",
+    "category": "screen",
+    "gsq4": 11996,
+    "gsq5": 11778
+  },
+  {
+    "file": "ui_2000_sq_0.8_sym.gsq",
+    "category": "screen",
+    "gsq4": 13921,
+    "gsq5": 13710
+  },
+  {
+    "file": "ui_300_sq_0.05_sym.gsq",
+    "category": "screen",
+    "gsq4": 3416,
+    "gsq5": 3196
+  },
+  {
+    "file": "ui_300_sq_0.2_sym.gsq",
+    "category": "screen",
+    "gsq4": 3692,
+    "gsq5": 3479
+  },
+  {
+    "file": "ui_4000_sq_0.02_sym.gsq",
+    "category": "screen",
+    "gsq4": 10973,
+    "gsq5": 10746
+  },
+  {
+    "file": "ui_4000_sq_0.05_sym.gsq",
+    "category": "screen",
+    "gsq4": 12537,
+    "gsq5": 12310
+  },
+  {
+    "file": "ui_4000_sq_0.2_sym.gsq",
+    "category": "screen",
+    "gsq4": 15650,
+    "gsq5": 15423
+  },
+  {
+    "file": "ui_4000_sq_0.8_sym.gsq",
+    "category": "screen",
+    "gsq4": 19919,
+    "gsq5": 19698
+  },
+  {
+    "file": "ui_500_sq_0.02_sym.gsq",
+    "category": "screen",
+    "gsq4": 3784,
+    "gsq5": 3553
+  },
+  {
+    "file": "ui_500_sq_0.05_sym.gsq",
+    "category": "screen",
+    "gsq4": 4095,
+    "gsq5": 3878
+  },
+  {
+    "file": "ui_500_sq_0.2_sym.gsq",
+    "category": "screen",
+    "gsq4": 4529,
+    "gsq5": 4320
+  },
+  {
+    "file": "ui_500_sq_0.8_sym.gsq",
+    "category": "screen",
+    "gsq4": 5041,
+    "gsq5": 4848
+  },
+  {
+    "file": "doc.gsq",
+    "category": "sample",
+    "gsq4": 9412,
+    "gsq5": 9177
+  },
+  {
+    "file": "earthrise.gsq",
+    "category": "sample",
+    "gsq4": 46038,
+    "gsq5": 45951
+  },
+  {
+    "file": "ribbons.gsq",
+    "category": "sample",
+    "gsq4": 25419,
+    "gsq5": 25331
+  },
+  {
+    "file": "spheres.gsq",
+    "category": "sample",
+    "gsq4": 18961,
+    "gsq5": 18867
+  }
+]

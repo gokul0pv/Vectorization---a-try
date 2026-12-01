@@ -1,0 +1,62 @@
+[
+  {
+    "file": "doc.gsq",
+    "decoder": "cpp",
+    "max_python_difference": 1
+  },
+  {
+    "file": "doc.gsq",
+    "decoder": "rust",
+    "max_python_difference": 1
+  },
+  {
+    "file": "earthrise.gsq",
+    "decoder": "cpp",
+    "max_python_difference": 0
+  },
+  {
+    "file": "earthrise.gsq",
+    "decoder": "rust",
+    "max_python_difference": 0
+  },
+  {
+    "file": "ribbons.gsq",
+    "decoder": "cpp",
+    "max_python_difference": 1
+  },
+  {
+    "file": "ribbons.gsq",
+    "decoder": "rust",
+    "max_python_difference": 1
+  },
+  {
+    "file": "spheres.gsq",
+    "decoder": "cpp",
+    "max_python_difference": 1
+  },
+  {
+    "file": "spheres.gsq",
+    "decoder": "rust",
+    "max_python_difference": 1
+  },
+  {
+    "file": "ui_8000_sq_0.05_beta.gsq",
+    "decoder": "cpp",
+    "max_python_difference": 1
+  },
+  {
+    "file": "ui_8000_sq_0.05_beta.gsq",
+    "decoder": "rust",
+    "max_python_difference": 1
+  },
+  {
+    "file": "ui_300_sq_0.05_sym.gsq",
+    "decoder": "cpp",
+    "max_python_difference": 1
+  },
+  {
+    "file": "ui_300_sq_0.05_sym.gsq",
+    "decoder": "rust",
+    "max_python_difference": 1
+  }
+]

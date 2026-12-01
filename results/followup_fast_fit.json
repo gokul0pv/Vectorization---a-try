@@ -1,0 +1,94 @@
+[
+  {
+    "image": "kodim03",
+    "n": 4000,
+    "steps": 500,
+    "residual_init": false,
+    "seconds": 1.405,
+    "unquantized_psnr": 32.2933
+  },
+  {
+    "image": "kodim03",
+    "n": 4000,
+    "steps": 500,
+    "residual_init": true,
+    "seconds": 1.444,
+    "unquantized_psnr": 32.1233
+  },
+  {
+    "image": "kodim03",
+    "n": 4000,
+    "steps": 1500,
+    "residual_init": false,
+    "seconds": 4.33,
+    "unquantized_psnr": 33.646,
+    "file_bytes": 26791,
+    "file_psnr": 33.89
+  },
+  {
+    "image": "kodim03",
+    "n": 4000,
+    "steps": 1500,
+    "residual_init": true,
+    "seconds": 4.412,
+    "unquantized_psnr": 33.5427,
+    "file_bytes": 26705,
+    "file_psnr": 33.8338
+  },
+  {
+    "image": "kodim03",
+    "n": 4000,
+    "steps": 6000,
+    "residual_init": false,
+    "seconds": 17.056,
+    "unquantized_psnr": 34.7333,
+    "file_bytes": 29879,
+    "file_psnr": 34.7936
+  },
+  {
+    "image": "ribbons",
+    "n": 4000,
+    "steps": 500,
+    "residual_init": false,
+    "seconds": 1.056,
+    "unquantized_psnr": 46.4646
+  },
+  {
+    "image": "ribbons",
+    "n": 4000,
+    "steps": 500,
+    "residual_init": true,
+    "seconds": 1.044,
+    "unquantized_psnr": 44.9557
+  },
+  {
+    "image": "ribbons",
+    "n": 4000,
+    "steps": 1500,
+    "residual_init": false,
+    "seconds": 3.118,
+    "unquantized_psnr": 51.4668,
+    "file_bytes": 20664,
+    "file_psnr": 48.11
+  },
+  {
+    "image": "ribbons",
+    "n": 4000,
+    "steps": 1500,
+    "residual_init": true,
+    "seconds": 3.096,
+    "unquantized_psnr": 50.8928,
+    "file_bytes": 20492,
+    "file_psnr": 47.9935
+  },
+  {
+    "image": "ribbons",
+    "n": 4000,
+    "steps": 6000,
+    "residual_init": false,
+    "seconds": 12.314,
+    "unquantized_psnr": 55.3745,
+    "file_bytes": 20788,
+    "file_psnr": 49.1468
+  }
+]

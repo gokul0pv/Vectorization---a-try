@@ -35,7 +35,8 @@ from .rects import render_rects
 #       boxes that add a colour (step 1/BOX_S), coded in reading order
 #       (row delta, x0, width, height, r, g, b).
 MAGIC_OLD, MAGIC = b"GSQ2", b"GSQ4"
-BASE_SCALE = {MAGIC_OLD: 127.5, MAGIC: 510.0}
+MAGIC_COMPACT = b"GSQ5"
+BASE_SCALE = {MAGIC_OLD: 127.5, MAGIC: 510.0, MAGIC_COMPACT: 510.0}
 BASE_S = BASE_SCALE[MAGIC]
 K_STEP0 = 0.1
 SHAPE_AREF = 0.05  # adaptive shape precision (None = off): shape step * 2^-g, see shape_g
@@ -71,6 +72,23 @@ def shape_g(csym, csteps, aref, G):
     y, co, cg = v[:, 0], v[:, 1], v[:, 2]
     amp = np.maximum(np.abs(np.stack([y + co - cg, y + cg, y - co - cg], 1)).max(1), 1e-4)
     return np.clip(np.round(np.log2(amp / np.float64(aref))), -G, G).astype(np.int64)
+
+
+def _amplitude(ycc):
+    return ycc2rgb(ycc).abs().amax(dim=1)
+
+
+def _position_scale(sym, steps, k, dtype):
+    # Match the float64 arithmetic used by the file encoder and decoders.
+    values = sym.double() * steps.double()
+    la, b, lc = values[:, :3].unbind(dim=1)
+    a, c = la.exp(), lc.exp()
+    ac = a * c
+    h = (a * a + (b * b + c * c)) / 2
+    smin = (h - (h * h - ac * ac).clamp_min(0).sqrt()).clamp_min(1e-12).sqrt()
+    amp = _amplitude(values[:, 3:6]).clamp_min(1e-3)
+    e = -(k * smin / amp).clamp(2.0 ** -EMAX, 1.0).log2()
+    return (2.0 ** e.round()).to(dtype=dtype)[:, None]
 
 
 def rgb2ycc(c):
@@ -138,10 +156,11 @@ class SQ(torch.nn.Module):
         if self.aref is None:
             return m
         with torch.no_grad():
-            st = self.logstep.exp().detach().float().cpu().numpy()
-            csym = torch.round(self.lat[:, 3:6] / torch.as_tensor(st[3:6], device=self.lat.device)).cpu().numpy()
-            g = shape_g(csym, st[3:6], self.aref, self.G)
-            m[:, :3] = torch.as_tensor(2.0 ** -g, dtype=m.dtype, device=m.device)[:, None]
+            st = self.logstep.exp()[3:6]
+            csym = (self.lat[:, 3:6] / st).round()
+            amp = _amplitude(csym.double() * st.double()).clamp_min(1e-4)
+            g = (amp / self.aref).log2().round().clamp(-self.G, self.G)
+            m[:, :3] = (2.0 ** -g)[:, None]
         return m
 
     def symbols(self):
@@ -163,17 +182,13 @@ class SQ(torch.nn.Module):
         bits = -torch.log2(p.clamp_min(1e-9)).sum()
         nf = self.nf
         with torch.no_grad():
-            e = pos_exp((torch.round(y[:nf]) * sc_b[:nf]).cpu().numpy(), self.logstep.exp().detach().cpu().numpy(), self.k)
-            sc = torch.as_tensor(2.0 ** e, dtype=self.xy.dtype, device=self.xy.device)[:, None]
-        xy = _ste(self.xy, torch.round(self.xy * sc) / sc)
+            sc = _position_scale(torch.round(y) * sc_b, self.logstep.exp(), self.k, self.xy.dtype)
+        xy = _ste(self.xy, torch.round(self.xy * sc[:nf]) / sc[:nf])
         base = _ste(self.base, torch.round((self.base.clamp(-0.5, 1.5) + 0.5) * BASE_S) / BASE_S - 0.5)
         k = v[:, 6].exp().clamp(KMIN, KMAX) if self.beta else None
         L, rgb = feat_to_L(v[:, :3]), ycc2rgb(v[:, 3:6])
         if self.sym:   # expand prototypes into their copies
-            with torch.no_grad():
-                ep = pos_exp((torch.round(y[nf:]) * sc_b[nf:]).cpu().numpy(),
-                             self.logstep.exp().detach().cpu().numpy(), self.k)
-                psc = torch.as_tensor(2.0 ** ep, dtype=self.pxy.dtype, device=self.pxy.device)[:, None]
+            psc = sc[nf:]
             pxy = _ste(self.pxy, torch.round(self.pxy * psc) / psc)
             cq = 2.0 ** COPY_E
             off = _ste(self.off, torch.round(self.off * cq) / cq)
@@ -320,13 +335,84 @@ def _box_cols(boxes, bq):
     return [dy, b[:, 0], b[:, 2] - b[:, 0], b[:, 3] - b[:, 1], c[:, 0], c[:, 1], c[:, 2]]
 
 
-def encode(q):
+def _varuint(n):
+    out = bytearray()
+    while n >= 128:
+        out.append((n & 127) | 128)
+        n >>= 7
+    out.append(n)
+    return out
+
+
+def _read_varuint(buf, offset):
+    n = 0
+    for shift in range(0, 35, 7):
+        if offset == len(buf):
+            break
+        b = buf[offset]
+        offset += 1
+        n |= (b & 127) << shift
+        if b < 128 and n <= 0xFFFFFFFF:
+            return n, offset
+    raise ValueError("invalid GSQ5 header integer")
+
+
+def _pack_heads(heads, compact):
+    if not compact:
+        return b"".join(struct.pack("<Bih", *head) for head in heads)
+    out = bytearray()
+    for mode, lo, size in heads:
+        out += _varuint(mode if mode == 1 else ((size - 1) << 3) | mode)
+        out += _varuint(2 * lo if lo >= 0 else -2 * lo - 1)
+    return bytes(out)
+
+
+def _read_heads(buf, offset, count, compact):
+    heads = []
+    for _ in range(count):
+        if compact:
+            code, offset = _read_varuint(buf, offset)
+            zigzag, offset = _read_varuint(buf, offset)
+            mode = code & 7
+            size = 64 if mode == 1 else (code >> 3) + 1
+            if size > 32767 or (mode == 1 and code != mode):
+                raise ValueError("invalid GSQ5 column header")
+            heads.append((mode, (zigzag >> 1) ^ -(zigzag & 1), size))
+        else:
+            heads.append(struct.unpack_from("<Bih", buf, offset))
+            offset += 7
+    return heads, offset
+
+
+def compact_headers(buf):
+    """Repack a GSQ4 file as GSQ5 without changing the arithmetic-coded body."""
+    if buf[:4] != MAGIC:
+        raise ValueError("expected GSQ4")
+    flags = buf[17]
+    adaptive, symbols, boxes = flags & 2, flags & 4, flags & 8
+    nch = 6 + (flags & 1)
+    na = _n_attr_cols(nch, True if adaptive else None, buf[22] if adaptive else 0)
+    count = 4 + na + (6 + na if symbols else 0) + (7 if boxes else 0)
+    offset = 18 + (5 if adaptive else 0) + (7 if symbols else 0) + (4 if boxes else 0) + 4 * nch
+    heads, body = _read_heads(buf, offset, count, compact=False)
+    return MAGIC_COMPACT + buf[4:offset] + _pack_heads(heads, compact=True) + buf[body:]
+
+
+def encode(q, compact=False):
     with torch.no_grad():
         N, R, W, H = q.nf, q.R, q.W, q.H
-        steps = q.logstep.exp().float().cpu().numpy()
-        sym_all = q.symbols().long().cpu().numpy()
-        mult_all = q.blob_scale().cpu().numpy().astype(np.float64)
-        sym, mult = sym_all[:N], mult_all[:N, 0]
+        device_steps = q.logstep.exp().float()
+        steps = device_steps.cpu().numpy()
+        mult_all = np.ones(len(q.lat), np.float64)
+        quant_steps = device_steps
+        if q.aref is not None:
+            # Use the file decoder's reference grouping for coding decisions.
+            csym = (q.lat[:, 3:6] / device_steps[3:6]).round().long().cpu().numpy()
+            mult_all = 2.0 ** -shape_g(csym, steps[3:6], q.aref, q.G)
+            quant_steps = device_steps.expand_as(q.lat).clone()
+            quant_steps[:, :3] *= torch.as_tensor(mult_all, device=q.lat.device, dtype=q.lat.dtype)[:, None]
+        sym_all = (q.lat / quant_steps).round().long().cpu().numpy()
+        sym, mult = sym_all[:N], mult_all[:N]
         symv = sym.astype(np.float64)
         symv[:, :3] *= mult[:, None]
         e = pos_exp(symv, steps, q.k)
@@ -360,7 +446,7 @@ def encode(q):
             owner = q.owner.cpu().numpy()                       # sorted by prototype
             psym = sym_all[N:]
             pv = psym.astype(np.float64)
-            pv[:, :3] *= mult_all[N:, :1]
+            pv[:, :3] *= mult_all[N:, None]
             ep = pos_exp(pv, steps, q.k)
             pu = np.round(q.pxy.double().cpu().numpy() * (2.0 ** ep)[:, None]).astype(np.int64)
             pcoarse = pu >> ep[:, None]                      # floor, also for negative
@@ -380,11 +466,11 @@ def encode(q):
             heads += [ac.put_ints(enc, c) for c in _box_cols(bx, bq)]
             extra += struct.pack("<I", len(bx))
         body = enc.finish()
-        head = MAGIC + struct.pack("<HHBIfB", H, W, R, N, q.k, flags)
+        head = (MAGIC_COMPACT if compact else MAGIC) + struct.pack("<HHBIfB", H, W, R, N, q.k, flags)
         if adaptive:
             head += struct.pack("<fB", q.aref, q.G)
         head += extra + steps.astype(np.float32).tobytes()
-        head += b"".join(struct.pack("<Bih", m, lo, a) for m, lo, a in heads)
+        head += _pack_heads(heads, compact)
         return head + body
 
 
@@ -394,7 +480,7 @@ def decode(buf, device="cuda"):
     cut, beta, symb, hasb, aref, G = 0.0, False, False, False, None, 0
     H, W, R, N, k = struct.unpack("<HHBIf", buf[4:17])
     o = 17
-    if mg == MAGIC:
+    if mg != MAGIC_OLD:
         fl = buf[o]
         beta, symb, hasb = bool(fl & 1), bool(fl & 4), bool(fl & 8)
         o += 1
@@ -414,10 +500,7 @@ def decode(buf, device="cuda"):
     nheads = 4 + na + ((1 + na + 2 + 3) if symb else 0) + (7 if hasb else 0)
     steps = np.frombuffer(buf[o:o + 4 * nch], np.float32)
     o += 4 * nch
-    heads = []
-    for _ in range(nheads):
-        heads.append(struct.unpack("<Bih", buf[o:o + 7]))
-        o += 7
+    heads, o = _read_heads(buf, o, nheads, mg == MAGIC_COMPACT)
     dec = ac.Decoder(buf[o:])
     bh, bw = base_shape(H, W)
     nb = (H + 2 * R) // BAND + 1

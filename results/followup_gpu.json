@@ -1,0 +1,60 @@
+[
+  {
+    "image": "kodim03",
+    "cases": {
+      "GPU": [
+        {
+          "seconds": 13.193,
+          "bytes": 52472,
+          "psnr": 38.2206
+        },
+        {
+          "seconds": 7.862,
+          "bytes": 52479,
+          "psnr": 38.2204
+        }
+      ],
+      "CPU": [
+        {
+          "seconds": 14.794,
+          "bytes": 52474,
+          "psnr": 38.2211
+        },
+        {
+          "seconds": 11.526,
+          "bytes": 52472,
+          "psnr": 38.2187
+        }
+      ]
+    }
+  },
+  {
+    "image": "ui",
+    "cases": {
+      "GPU": [
+        {
+          "seconds": 10.817,
+          "bytes": 6999,
+          "psnr": 42.3388
+        },
+        {
+          "seconds": 11.748,
+          "bytes": 6986,
+          "psnr": 42.3726
+        }
+      ],
+      "CPU": [
+        {
+          "seconds": 11.833,
+          "bytes": 7029,
+          "psnr": 42.3031
+        },
+        {
+          "seconds": 11.689,
+          "bytes": 6969,
+          "psnr": 42.285
+        }
+      ]
+    }
+  }
+]

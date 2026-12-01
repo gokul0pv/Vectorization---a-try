@@ -1,0 +1,705 @@
+{
+  "revision": "a6fe38a414dd098b39c41636bd6e423626402f7e",
+  "kodak": [
+    {
+      "image": "kodim01",
+      "gsq_bytes": 62304,
+      "gsq_psnr": 27.86,
+      "cool_best_measured_psnr": 35.831222,
+      "cool_interpolated_psnr": 36.0072,
+      "cool_points": [
+        [
+          4585,
+          24.66416
+        ],
+        [
+          15934,
+          28.164689
+        ],
+        [
+          37938,
+          32.34837
+        ],
+        [
+          61167,
+          35.831222
+        ],
+        [
+          102419,
+          40.755217
+        ]
+      ]
+    },
+    {
+      "image": "kodim02",
+      "gsq_bytes": 55527,
+      "gsq_psnr": 34.96,
+      "cool_best_measured_psnr": 41.184148,
+      "cool_interpolated_psnr": null,
+      "cool_points": [
+        [
+          2105,
+          29.366735
+        ],
+        [
+          4936,
+          31.788573
+        ],
+        [
+          13100,
+          34.847259
+        ],
+        [
+          23327,
+          37.242771
+        ],
+        [
+          50991,
+          41.184148
+        ]
+      ]
+    },
+    {
+      "image": "kodim03",
+      "gsq_bytes": 52471,
+      "gsq_psnr": 38.22,
+      "cool_best_measured_psnr": 42.9509,
+      "cool_interpolated_psnr": null,
+      "cool_points": [
+        [
+          2462,
+          30.301997
+        ],
+        [
+          5609,
+          33.470817
+        ],
+        [
+          11260,
+          37.191503
+        ],
+        [
+          17655,
+          39.529146
+        ],
+        [
+          33713,
+          42.9509
+        ]
+      ]
+    },
+    {
+      "image": "kodim04",
+      "gsq_bytes": 56666,
+      "gsq_psnr": 34.6,
+      "cool_best_measured_psnr": 41.109675,
+      "cool_interpolated_psnr": null,
+      "cool_points": [
+        [
+          2609,
+          28.708811
+        ],
+        [
+          6316,
+          31.71094
+        ],
+        [
+          15320,
+          34.760288
+        ],
+        [
+          26977,
+          37.229605
+        ],
+        [
+          55063,
+          41.109675
+        ]
+      ]
+    },
+    {
+      "image": "kodim05",
+      "gsq_bytes": 65306,
+      "gsq_psnr": 28.53,
+      "cool_best_measured_psnr": 36.393192,
+      "cool_interpolated_psnr": 37.2045,
+      "cool_points": [
+        [
+          7672,
+          24.415239
+        ],
+        [
+          20505,
+          28.775267
+        ],
+        [
+          41424,
+          33.291185
+        ],
+        [
+          59558,
+          36.393192
+        ],
+        [
+          97555,
+          40.738569
+        ]
+      ]
+    },
+    {
+      "image": "kodim06",
+      "gsq_bytes": 60944,
+      "gsq_psnr": 30.28,
+      "cool_best_measured_psnr": 36.668543,
+      "cool_interpolated_psnr": 39.1908,
+      "cool_points": [
+        [
+          4294,
+          25.816045
+        ],
+        [
+          12829,
+          29.586905
+        ],
+        [
+          28862,
+          33.620082
+        ],
+        [
+          44737,
+          36.668543
+        ],
+        [
+          78356,
+          41.241146
+        ]
+      ]
+    },
+    {
+      "image": "kodim07",
+      "gsq_bytes": 56461,
+      "gsq_psnr": 37.02,
+      "cool_best_measured_psnr": 42.583238,
+      "cool_interpolated_psnr": null,
+      "cool_points": [
+        [
+          3977,
+          28.87678
+        ],
+        [
+          8054,
+          32.837657
+        ],
+        [
+          15507,
+          36.672026
+        ],
+        [
+          22982,
+          39.255713
+        ],
+        [
+          40810,
+          42.583238
+        ]
+      ]
+    },
+    {
+      "image": "kodim08",
+      "gsq_bytes": 66530,
+      "gsq_psnr": 27.13,
+      "cool_best_measured_psnr": 35.543057,
+      "cool_interpolated_psnr": 36.5662,
+      "cool_points": [
+        [
+          8020,
+          24.379746
+        ],
+        [
+          20165,
+          28.690879
+        ],
+        [
+          39959,
+          32.727771
+        ],
+        [
+          58807,
+          35.543057
+        ],
+        [
+          103267,
+          40.211809
+        ]
+      ]
+    },
+    {
+      "image": "kodim09",
+      "gsq_bytes": 52955,
+      "gsq_psnr": 37.49,
+      "cool_best_measured_psnr": 41.010767,
+      "cool_interpolated_psnr": null,
+      "cool_points": [
+        [
+          3116,
+          29.472473
+        ],
+        [
+          6843,
+          33.113013
+        ],
+        [
+          13616,
+          36.353818
+        ],
+        [
+          20324,
+          38.570973
+        ],
+        [
+          35572,
+          41.010767
+        ]
+      ]
+    },
+    {
+      "image": "kodim10",
+      "gsq_bytes": 53541,
+      "gsq_psnr": 37.38,
+      "cool_best_measured_psnr": 41.142602,
+      "cool_interpolated_psnr": null,
+      "cool_points": [
+        [
+          3142,
+          29.397008
+        ],
+        [
+          6534,
+          32.83533
+        ],
+        [
+          13288,
+          36.369047
+        ],
+        [
+          20620,
+          38.435017
+        ],
+        [
+          38220,
+          41.142602
+        ]
+      ]
+    },
+    {
+      "image": "kodim11",
+      "gsq_bytes": 59094,
+      "gsq_psnr": 31.87,
+      "cool_best_measured_psnr": 36.704919,
+      "cool_interpolated_psnr": 39.5592,
+      "cool_points": [
+        [
+          3854,
+          26.689471
+        ],
+        [
+          10220,
+          30.170315
+        ],
+        [
+          24016,
+          33.850997
+        ],
+        [
+          39622,
+          36.704919
+        ],
+        [
+          72291,
+          40.998508
+        ]
+      ]
+    },
+    {
+      "image": "kodim12",
+      "gsq_bytes": 52200,
+      "gsq_psnr": 36.46,
+      "cool_best_measured_psnr": 41.702132,
+      "cool_interpolated_psnr": null,
+      "cool_points": [
+        [
+          2425,
+          29.96231
+        ],
+        [
+          5479,
+          32.605285
+        ],
+        [
+          12483,
+          35.703036
+        ],
+        [
+          21143,
+          38.094118
+        ],
+        [
+          43950,
+          41.702132
+        ]
+      ]
+    },
+    {
+      "image": "kodim13",
+      "gsq_bytes": 66337,
+      "gsq_psnr": 24.51,
+      "cool_best_measured_psnr": 31.118466,
+      "cool_interpolated_psnr": 32.2153,
+      "cool_points": [
+        [
+          8428,
+          22.805
+        ],
+        [
+          26593,
+          26.808158
+        ],
+        [
+          58766,
+          31.118466
+        ],
+        [
+          88848,
+          34.859921
+        ],
+        [
+          141363,
+          40.04012
+        ]
+      ]
+    },
+    {
+      "image": "kodim14",
+      "gsq_bytes": 62124,
+      "gsq_psnr": 30.08,
+      "cool_best_measured_psnr": 36.00167,
+      "cool_interpolated_psnr": 37.61,
+      "cool_points": [
+        [
+          5392,
+          25.775639
+        ],
+        [
+          13934,
+          29.127258
+        ],
+        [
+          32003,
+          32.987345
+        ],
+        [
+          51236,
+          36.00167
+        ],
+        [
+          91215,
+          40.815801
+        ]
+      ]
+    },
+    {
+      "image": "kodim15",
+      "gsq_bytes": 56252,
+      "gsq_psnr": 35.08,
+      "cool_best_measured_psnr": 41.645315,
+      "cool_interpolated_psnr": null,
+      "cool_points": [
+        [
+          2832,
+          29.228431
+        ],
+        [
+          6131,
+          32.129582
+        ],
+        [
+          13843,
+          35.276875
+        ],
+        [
+          24693,
+          37.772715
+        ],
+        [
+          50203,
+          41.645315
+        ]
+      ]
+    },
+    {
+      "image": "kodim16",
+      "gsq_bytes": 53584,
+      "gsq_psnr": 33.7,
+      "cool_best_measured_psnr": 37.604927,
+      "cool_interpolated_psnr": 41.5827,
+      "cool_points": [
+        [
+          2544,
+          28.026101
+        ],
+        [
+          7678,
+          31.27519
+        ],
+        [
+          17828,
+          34.829083
+        ],
+        [
+          29530,
+          37.604927
+        ],
+        [
+          55416,
+          41.807176
+        ]
+      ]
+    },
+    {
+      "image": "kodim17",
+      "gsq_bytes": 53018,
+      "gsq_psnr": 35.55,
+      "cool_best_measured_psnr": 41.352142,
+      "cool_interpolated_psnr": null,
+      "cool_points": [
+        [
+          3688,
+          28.616724
+        ],
+        [
+          8228,
+          32.18053
+        ],
+        [
+          16922,
+          35.507087
+        ],
+        [
+          26044,
+          37.877829
+        ],
+        [
+          50000,
+          41.352142
+        ]
+      ]
+    },
+    {
+      "image": "kodim18",
+      "gsq_bytes": 63215,
+      "gsq_psnr": 29.07,
+      "cool_best_measured_psnr": 35.77665,
+      "cool_interpolated_psnr": 37.063,
+      "cool_points": [
+        [
+          4992,
+          25.089894
+        ],
+        [
+          15536,
+          28.985591
+        ],
+        [
+          34269,
+          33.004205
+        ],
+        [
+          52586,
+          35.77665
+        ],
+        [
+          93574,
+          39.803465
+        ]
+      ]
+    },
+    {
+      "image": "kodim19",
+      "gsq_bytes": 56840,
+      "gsq_psnr": 32.6,
+      "cool_best_measured_psnr": 36.795611,
+      "cool_interpolated_psnr": 39.8846,
+      "cool_points": [
+        [
+          3608,
+          27.810588
+        ],
+        [
+          8074,
+          30.49287
+        ],
+        [
+          20677,
+          33.994827
+        ],
+        [
+          34770,
+          36.795611
+        ],
+        [
+          65153,
+          40.742507
+        ]
+      ]
+    },
+    {
+      "image": "kodim20",
+      "gsq_bytes": 53611,
+      "gsq_psnr": 35.96,
+      "cool_best_measured_psnr": 41.637269,
+      "cool_interpolated_psnr": null,
+      "cool_points": [
+        [
+          2910,
+          29.661248
+        ],
+        [
+          6133,
+          32.44442
+        ],
+        [
+          13842,
+          35.527905
+        ],
+        [
+          23629,
+          38.326507
+        ],
+        [
+          42842,
+          41.637269
+        ]
+      ]
+    },
+    {
+      "image": "kodim21",
+      "gsq_bytes": 59541,
+      "gsq_psnr": 31.24,
+      "cool_best_measured_psnr": 37.037944,
+      "cool_interpolated_psnr": 39.7591,
+      "cool_points": [
+        [
+          4576,
+          26.340531
+        ],
+        [
+          12261,
+          30.091688
+        ],
+        [
+          26873,
+          34.170954
+        ],
+        [
+          40726,
+          37.037944
+        ],
+        [
+          68343,
+          40.746935
+        ]
+      ]
+    },
+    {
+      "image": "kodim22",
+      "gsq_bytes": 59352,
+      "gsq_psnr": 32.0,
+      "cool_best_measured_psnr": 36.262014,
+      "cool_interpolated_psnr": 38.733,
+      "cool_points": [
+        [
+          3322,
+          26.900608
+        ],
+        [
+          9270,
+          29.810946
+        ],
+        [
+          23484,
+          33.311241
+        ],
+        [
+          41050,
+          36.262014
+        ],
+        [
+          76194,
+          40.407085
+        ]
+      ]
+    },
+    {
+      "image": "kodim23",
+      "gsq_bytes": 50330,
+      "gsq_psnr": 39.69,
+      "cool_best_measured_psnr": 42.132087,
+      "cool_interpolated_psnr": null,
+      "cool_points": [
+        [
+          2919,
+          30.759279
+        ],
+        [
+          5626,
+          34.134969
+        ],
+        [
+          10983,
+          37.344097
+        ],
+        [
+          17370,
+          39.347305
+        ],
+        [
+          31738,
+          42.132087
+        ]
+      ]
+    },
+    {
+      "image": "kodim24",
+      "gsq_bytes": 64619,
+      "gsq_psnr": 29.09,
+      "cool_best_measured_psnr": 36.776221,
+      "cool_interpolated_psnr": 39.1919,
+      "cool_points": [
+        [
+          5447,
+          25.382325
+        ],
+        [
+          14936,
+          29.379008
+        ],
+        [
+          32207,
+          33.695592
+        ],
+        [
+          48454,
+          36.776221
+        ],
+        [
+          82692,
+          41.261196
+        ]
+      ]
+    }
+  ],
+  "sample": {
+    "bytes": 33020,
+    "psnr": 32.9808
+  }
+}

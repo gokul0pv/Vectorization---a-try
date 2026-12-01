@@ -1,0 +1,554 @@
+[
+  {
+    "image": "kodim01",
+    "budget": 62304,
+    "gsq8k_psnr": 27.86,
+    "avif_psnr": 32.72,
+    "jxl_psnr": 31.73,
+    "base_bytes": 15212,
+    "base_psnr": 23.4706,
+    "residual": {
+      "AVIF": {
+        "bytes": 50495,
+        "psnr": 29.7382,
+        "quality": 45,
+        "step": 1
+      },
+      "JXL": {
+        "bytes": 55853,
+        "psnr": 30.4635,
+        "quality": 55,
+        "step": 1
+      }
+    }
+  },
+  {
+    "image": "kodim02",
+    "budget": 55527,
+    "gsq8k_psnr": 34.96,
+    "avif_psnr": 37.66,
+    "jxl_psnr": 35.98,
+    "base_bytes": 13890,
+    "base_psnr": 30.8485,
+    "residual": {
+      "AVIF": {
+        "bytes": 44831,
+        "psnr": 35.5357,
+        "quality": 55,
+        "step": 1
+      },
+      "JXL": {
+        "bytes": 40357,
+        "psnr": 35.5442,
+        "quality": 75,
+        "step": 1
+      }
+    }
+  },
+  {
+    "image": "kodim03",
+    "budget": 52471,
+    "gsq8k_psnr": 38.22,
+    "avif_psnr": 41.52,
+    "jxl_psnr": 38.72,
+    "base_bytes": 13748,
+    "base_psnr": 31.5746,
+    "residual": {
+      "AVIF": {
+        "bytes": 43746,
+        "psnr": 38.8168,
+        "quality": 65,
+        "step": 1
+      },
+      "JXL": {
+        "bytes": 50844,
+        "psnr": 39.9724,
+        "quality": 85,
+        "step": 1
+      }
+    }
+  },
+  {
+    "image": "kodim04",
+    "budget": 56666,
+    "gsq8k_psnr": 34.6,
+    "avif_psnr": 38.4,
+    "jxl_psnr": 37.12,
+    "base_bytes": 14027,
+    "base_psnr": 29.6258,
+    "residual": {
+      "AVIF": {
+        "bytes": 48332,
+        "psnr": 35.7111,
+        "quality": 75,
+        "step": 2
+      },
+      "JXL": {
+        "bytes": 43861,
+        "psnr": 35.7444,
+        "quality": 75,
+        "step": 1
+      }
+    }
+  },
+  {
+    "image": "kodim05",
+    "budget": 65306,
+    "gsq8k_psnr": 28.53,
+    "avif_psnr": 32.86,
+    "jxl_psnr": 31.05,
+    "base_bytes": 15358,
+    "base_psnr": 22.2773,
+    "residual": {
+      "AVIF": {
+        "bytes": 53553,
+        "psnr": 29.7329,
+        "quality": 45,
+        "step": 1
+      },
+      "JXL": {
+        "bytes": 61760,
+        "psnr": 30.5026,
+        "quality": 55,
+        "step": 1
+      }
+    }
+  },
+  {
+    "image": "kodim06",
+    "budget": 60944,
+    "gsq8k_psnr": 30.28,
+    "avif_psnr": 35.54,
+    "jxl_psnr": 34.39,
+    "base_bytes": 14729,
+    "base_psnr": 25.0454,
+    "residual": {
+      "AVIF": {
+        "bytes": 56317,
+        "psnr": 33.5422,
+        "quality": 55,
+        "step": 1
+      },
+      "JXL": {
+        "bytes": 57639,
+        "psnr": 33.9513,
+        "quality": 85,
+        "step": 2
+      }
+    }
+  },
+  {
+    "image": "kodim07",
+    "budget": 56461,
+    "gsq8k_psnr": 37.02,
+    "avif_psnr": 40.69,
+    "jxl_psnr": 38.3,
+    "base_bytes": 15138,
+    "base_psnr": 28.3557,
+    "residual": {
+      "AVIF": {
+        "bytes": 54564,
+        "psnr": 38.1084,
+        "quality": 65,
+        "step": 1
+      },
+      "JXL": {
+        "bytes": 46621,
+        "psnr": 36.593,
+        "quality": 75,
+        "step": 1
+      }
+    }
+  },
+  {
+    "image": "kodim08",
+    "budget": 66530,
+    "gsq8k_psnr": 27.13,
+    "avif_psnr": 33.08,
+    "jxl_psnr": 31.73,
+    "base_bytes": 15794,
+    "base_psnr": 20.7231,
+    "residual": {
+      "AVIF": {
+        "bytes": 52405,
+        "psnr": 29.0875,
+        "quality": 45,
+        "step": 1
+      },
+      "JXL": {
+        "bytes": 64110,
+        "psnr": 30.2544,
+        "quality": 55,
+        "step": 1
+      }
+    }
+  },
+  {
+    "image": "kodim09",
+    "budget": 52955,
+    "gsq8k_psnr": 37.49,
+    "avif_psnr": 39.68,
+    "jxl_psnr": 39.28,
+    "base_bytes": 13999,
+    "base_psnr": 30.3973,
+    "residual": {
+      "AVIF": {
+        "bytes": 45563,
+        "psnr": 38.0539,
+        "quality": 65,
+        "step": 1
+      },
+      "JXL": {
+        "bytes": 37436,
+        "psnr": 37.1532,
+        "quality": 75,
+        "step": 1
+      }
+    }
+  },
+  {
+    "image": "kodim10",
+    "budget": 53541,
+    "gsq8k_psnr": 37.38,
+    "avif_psnr": 39.54,
+    "jxl_psnr": 38.6,
+    "base_bytes": 14074,
+    "base_psnr": 30.2331,
+    "residual": {
+      "AVIF": {
+        "bytes": 49489,
+        "psnr": 37.9752,
+        "quality": 65,
+        "step": 1
+      },
+      "JXL": {
+        "bytes": 39747,
+        "psnr": 36.8741,
+        "quality": 75,
+        "step": 1
+      }
+    }
+  },
+  {
+    "image": "kodim11",
+    "budget": 59094,
+    "gsq8k_psnr": 31.87,
+    "avif_psnr": 35.97,
+    "jxl_psnr": 34.95,
+    "base_bytes": 14447,
+    "base_psnr": 26.5606,
+    "residual": {
+      "AVIF": {
+        "bytes": 54461,
+        "psnr": 34.0992,
+        "quality": 55,
+        "step": 1
+      },
+      "JXL": {
+        "bytes": 58140,
+        "psnr": 34.8177,
+        "quality": 75,
+        "step": 1
+      }
+    }
+  },
+  {
+    "image": "kodim12",
+    "budget": 52200,
+    "gsq8k_psnr": 36.46,
+    "avif_psnr": 39.92,
+    "jxl_psnr": 39.15,
+    "base_bytes": 13470,
+    "base_psnr": 31.0899,
+    "residual": {
+      "AVIF": {
+        "bytes": 49012,
+        "psnr": 38.1343,
+        "quality": 65,
+        "step": 1
+      },
+      "JXL": {
+        "bytes": 37860,
+        "psnr": 36.9199,
+        "quality": 75,
+        "step": 1
+      }
+    }
+  },
+  {
+    "image": "kodim13",
+    "budget": 66337,
+    "gsq8k_psnr": 24.51,
+    "avif_psnr": 29.14,
+    "jxl_psnr": 29.18,
+    "base_bytes": 15002,
+    "base_psnr": 20.7816,
+    "residual": {
+      "AVIF": {
+        "bytes": 59639,
+        "psnr": 27.576,
+        "quality": 45,
+        "step": 1
+      },
+      "JXL": {
+        "bytes": 62657,
+        "psnr": 28.0848,
+        "quality": 75,
+        "step": 2
+      }
+    }
+  },
+  {
+    "image": "kodim14",
+    "budget": 62124,
+    "gsq8k_psnr": 30.08,
+    "avif_psnr": 34.04,
+    "jxl_psnr": 32.3,
+    "base_bytes": 15011,
+    "base_psnr": 24.771,
+    "residual": {
+      "AVIF": {
+        "bytes": 57324,
+        "psnr": 31.8471,
+        "quality": 65,
+        "step": 2
+      },
+      "JXL": {
+        "bytes": 57119,
+        "psnr": 32.1309,
+        "quality": 65,
+        "step": 1
+      }
+    }
+  },
+  {
+    "image": "kodim15",
+    "budget": 56252,
+    "gsq8k_psnr": 35.08,
+    "avif_psnr": 39.07,
+    "jxl_psnr": 37.56,
+    "base_bytes": 14381,
+    "base_psnr": 30.1426,
+    "residual": {
+      "AVIF": {
+        "bytes": 53187,
+        "psnr": 37.1517,
+        "quality": 65,
+        "step": 1
+      },
+      "JXL": {
+        "bytes": 41177,
+        "psnr": 36.0034,
+        "quality": 75,
+        "step": 1
+      }
+    }
+  },
+  {
+    "image": "kodim16",
+    "budget": 53584,
+    "gsq8k_psnr": 33.7,
+    "avif_psnr": 38.76,
+    "jxl_psnr": 37.12,
+    "base_bytes": 13126,
+    "base_psnr": 28.6777,
+    "residual": {
+      "AVIF": {
+        "bytes": 49441,
+        "psnr": 36.2962,
+        "quality": 75,
+        "step": 2
+      },
+      "JXL": {
+        "bytes": 45146,
+        "psnr": 36.193,
+        "quality": 75,
+        "step": 1
+      }
+    }
+  },
+  {
+    "image": "kodim17",
+    "budget": 53018,
+    "gsq8k_psnr": 35.55,
+    "avif_psnr": 38.68,
+    "jxl_psnr": 37.15,
+    "base_bytes": 13733,
+    "base_psnr": 28.8884,
+    "residual": {
+      "AVIF": {
+        "bytes": 47429,
+        "psnr": 36.115,
+        "quality": 75,
+        "step": 2
+      },
+      "JXL": {
+        "bytes": 43837,
+        "psnr": 36.3282,
+        "quality": 75,
+        "step": 1
+      }
+    }
+  },
+  {
+    "image": "kodim18",
+    "budget": 63215,
+    "gsq8k_psnr": 29.07,
+    "avif_psnr": 33.86,
+    "jxl_psnr": 32.85,
+    "base_bytes": 14568,
+    "base_psnr": 24.4857,
+    "residual": {
+      "AVIF": {
+        "bytes": 62507,
+        "psnr": 32.3332,
+        "quality": 55,
+        "step": 1
+      },
+      "JXL": {
+        "bytes": 57680,
+        "psnr": 32.0535,
+        "quality": 65,
+        "step": 1
+      }
+    }
+  },
+  {
+    "image": "kodim19",
+    "budget": 56840,
+    "gsq8k_psnr": 32.6,
+    "avif_psnr": 37.3,
+    "jxl_psnr": 35.47,
+    "base_bytes": 14580,
+    "base_psnr": 26.2579,
+    "residual": {
+      "AVIF": {
+        "bytes": 56014,
+        "psnr": 35.2727,
+        "quality": 75,
+        "step": 2
+      },
+      "JXL": {
+        "bytes": 54506,
+        "psnr": 35.1477,
+        "quality": 75,
+        "step": 1
+      }
+    }
+  },
+  {
+    "image": "kodim20",
+    "budget": 53611,
+    "gsq8k_psnr": 35.96,
+    "avif_psnr": 40.2,
+    "jxl_psnr": 38.86,
+    "base_bytes": 14078,
+    "base_psnr": 29.8217,
+    "residual": {
+      "AVIF": {
+        "bytes": 53465,
+        "psnr": 37.9997,
+        "quality": 85,
+        "step": 2
+      },
+      "JXL": {
+        "bytes": 38366,
+        "psnr": 36.4935,
+        "quality": 75,
+        "step": 1
+      }
+    }
+  },
+  {
+    "image": "kodim21",
+    "budget": 59541,
+    "gsq8k_psnr": 31.24,
+    "avif_psnr": 36.54,
+    "jxl_psnr": 35.39,
+    "base_bytes": 14497,
+    "base_psnr": 25.5725,
+    "residual": {
+      "AVIF": {
+        "bytes": 49360,
+        "psnr": 33.5804,
+        "quality": 55,
+        "step": 1
+      },
+      "JXL": {
+        "bytes": 55759,
+        "psnr": 34.8204,
+        "quality": 75,
+        "step": 1
+      }
+    }
+  },
+  {
+    "image": "kodim22",
+    "budget": 59352,
+    "gsq8k_psnr": 32.0,
+    "avif_psnr": 35.83,
+    "jxl_psnr": 34.11,
+    "base_bytes": 14143,
+    "base_psnr": 27.5388,
+    "residual": {
+      "AVIF": {
+        "bytes": 53617,
+        "psnr": 34.1138,
+        "quality": 55,
+        "step": 1
+      },
+      "JXL": {
+        "bytes": 55748,
+        "psnr": 34.3301,
+        "quality": 75,
+        "step": 1
+      }
+    }
+  },
+  {
+    "image": "kodim23",
+    "budget": 50330,
+    "gsq8k_psnr": 39.69,
+    "avif_psnr": 40.97,
+    "jxl_psnr": 38.95,
+    "base_bytes": 13928,
+    "base_psnr": 33.0722,
+    "residual": {
+      "AVIF": {
+        "bytes": 38497,
+        "psnr": 39.1144,
+        "quality": 65,
+        "step": 1
+      },
+      "JXL": {
+        "bytes": 43981,
+        "psnr": 39.9655,
+        "quality": 85,
+        "step": 1
+      }
+    }
+  },
+  {
+    "image": "kodim24",
+    "budget": 64619,
+    "gsq8k_psnr": 29.09,
+    "avif_psnr": 34.23,
+    "jxl_psnr": 32.81,
+    "base_bytes": 14873,
+    "base_psnr": 23.7334,
+    "residual": {
+      "AVIF": {
+        "bytes": 62374,
+        "psnr": 32.3535,
+        "quality": 55,
+        "step": 1
+      },
+      "JXL": {
+        "bytes": 58212,
+        "psnr": 32.0373,
+        "quality": 65,
+        "step": 1
+      }
+    }
+  }
+]

@@ -42,6 +42,10 @@ Then come the learned steps and one 7-byte header per coded column, then the ari
 
 `GSQ2` files (6 channels, base step 1/127.5) still decode, pixel-identically.
 
+### File format `GSQ5`
+
+`GSQ5` replaces the seven-byte column headers in `GSQ4` with pairs of unsigned LEB128 integers. The first is `((alphabet_size - 1) << 3) | mode`. For mode 1, write `1` and infer an alphabet size of 64. The second is the minimum encoded with signed 32-bit ZigZag. The arithmetic-coded body and all other fields use the GSQ4 layout. Pass `--compact` to `bench.py` to produce GSQ5 files. All three updated decoders accept it.
+
 ## Run
 
 ```
@@ -69,7 +73,7 @@ Fits are cached in `out/cache`. `get_kodak.sh` downloads the Kodak set (`kodak/`
 - **Rust (`gsq_rs/`):** `gsq_view.exe IN.gsq OUT.png [--scale 4] [--csv blobs.csv]`. Build: `cargo build --release --offline` with `%USERPROFILE%\.cargo\bin` and the MinGW `bin` on PATH.
 - **C++ (`gsq_cpp/`):** `gsq.hpp` is a single-header library (C++17, no dependencies), used as `gsq::Blobs b = gsq::decode(bytes); auto rgb = gsq::render(b, scale, &w, &h);`. `gsq_view.cpp` is the same command-line tool as the Rust one. Build with GCC 16.2 (WinLibs, `%LOCALAPPDATA%\winlibs-gcc16\mingw64\bin`): `g++ -O3 -march=native -std=c++17 gsq_view.cpp -o gsq_view.exe -static`.
 
-Both read `GSQ2` and every `GSQ4` option: Beta blobs, adaptive shape precision, the symbol layer, boxes and the bucketed columns. Both match the Python decoder within 1 brightness level on every file tested. At other scales, box corners are rounded to whole pixels.
+Both read `GSQ2`, `GSQ5` and every `GSQ4` option: Beta blobs, adaptive shape precision, the symbol layer, boxes and the bucketed columns. Both match the Python decoder within 1 brightness level on every file tested. At other scales, box corners are rounded to whole pixels.
 
 ## GPU kernel in CUDA C++: `gsq_cuda/`
 
@@ -85,7 +89,7 @@ Both read `GSQ2` and every `GSQ4` option: Beta blobs, adaptive shape precision, 
 | Fit with boxes + symbols, 2000 steps | 27.6 s | **7.2 s** (CUDA graph) |
 | Decode a file | about 0.35 s (Python) | **5 ms** (C++) / 6 ms (Rust) |
 
-The graph timings above were measured while other jobs shared the GPU. Quantisation training (1600 steps) still runs eagerly, because it computes adaptive position precision on the CPU every step.
+The graph timings above were measured while other jobs shared the GPU. Quantisation training (1600 steps) runs eagerly. Position and shape precision stay on the tensor device during optimization. The hard-stage loss check synchronizes with the host and the file encoder and arithmetic coder use the CPU.
 
 ## What was tried
 

@@ -1,0 +1,94 @@
+[
+  {
+    "image": "ui",
+    "candidates": 15,
+    "base_bytes": 3196,
+    "base_psnr": 29.3837,
+    "variants": {
+      "flat": {
+        "boxes": 11,
+        "bytes": 3310,
+        "psnr": 29.3877,
+        "avif_psnr": 44.9735
+      },
+      "rounded": {
+        "boxes": 11,
+        "bytes": 3325,
+        "psnr": 29.3881,
+        "avif_psnr": 44.9735
+      },
+      "gradient": {
+        "boxes": 11,
+        "bytes": 3339,
+        "psnr": 29.3896,
+        "avif_psnr": 44.9735
+      },
+      "rounded_gradient": {
+        "boxes": 11,
+        "bytes": 3346,
+        "psnr": 29.3907,
+        "avif_psnr": 44.9735
+      }
+    },
+    "shape_first": {
+      "flat": {
+        "boxes": 15,
+        "bytes": 2266,
+        "psnr": 27.5586,
+        "avif_psnr": 36.1076
+      },
+      "rounded_gradient": {
+        "boxes": 15,
+        "bytes": 2729,
+        "psnr": 27.4141,
+        "avif_psnr": 38.9651
+      }
+    }
+  },
+  {
+    "image": "gradient_fixture",
+    "candidates": 8,
+    "base_bytes": 5393,
+    "base_psnr": 33.0635,
+    "variants": {
+      "flat": {
+        "boxes": 1,
+        "bytes": 5421,
+        "psnr": 33.0636,
+        "avif_psnr": 47.3788
+      },
+      "rounded": {
+        "boxes": 4,
+        "bytes": 5453,
+        "psnr": 33.0821,
+        "avif_psnr": 47.3788
+      },
+      "gradient": {
+        "boxes": 6,
+        "bytes": 5477,
+        "psnr": 33.0757,
+        "avif_psnr": 47.3788
+      },
+      "rounded_gradient": {
+        "boxes": 6,
+        "bytes": 5485,
+        "psnr": 33.0957,
+        "avif_psnr": 47.3788
+      }
+    },
+    "shape_first": {
+      "flat": {
+        "boxes": 8,
+        "bytes": 4013,
+        "psnr": 35.9186,
+        "avif_psnr": 46.8865
+      },
+      "rounded_gradient": {
+        "boxes": 8,
+        "bytes": 2568,
+        "psnr": 38.214,
+        "avif_psnr": 45.0541
+      }
+    }
+  }
+]

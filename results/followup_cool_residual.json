@@ -1,0 +1,20 @@
+{
+  "image": "kodim03",
+  "training_steps": 2000,
+  "lmbda": 0.001,
+  "bytes": 21991,
+  "base_bytes": 13748,
+  "texture_bytes": 8234,
+  "base_psnr": 31.5746,
+  "psnr": 36.0819,
+  "direct": {
+    "AVIF": {
+      "bytes": 20833,
+      "psnr": 37.0106
+    },
+    "JXL": {
+      "bytes": 20853,
+      "psnr": 34.2724
+    }
+  }
+}
