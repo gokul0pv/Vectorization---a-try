@@ -122,6 +122,20 @@ The detector misses gradients that text crosses (the sidebar, most buttons), bec
 
 `exp_texture.py` adds our own texture layer: YCoCg coefficient grids at 2, 4, 8 and 16 px, upsampled bicubically, with learned steps and a Laplace rate. It is trained either together with the blobs (joint) or after them (sequential). On Kodak 03 joint training was 0.2 dB better than sequential at 5–6% more bytes, but both were far below blobs alone (35.5 dB at 62 KB against 38.2 dB at 52 KB for 8,000 blobs). Leaving out the 2 px level made it worse. Bicubic grids are a poor texture basis; the AVIF/JPEG XL residual from 30 November remains the better hybrid.
 
+## Blobs + AVIF residual, full sweep
+
+`exp_hybrid.py` repeats the 30 November hybrid over every split: bases of 200, 500, 1,000, 2,000 and 4,000 blobs, each with an AVIF 4:4:4 residual at seven qualities. The upper envelope of all 35 points per image is compared with AVIF alone by BD-rate:
+
+| Image | Hybrid vs AVIF |
+|---|---|
+| kodim03 | +43.8% |
+| kodim07 | +38.4% |
+| kodim23 | +31.8% |
+| ribbons (render) | +59.3% |
+| spheres (render) | +53.4% |
+
+No split helps, not even on the renders where blobs alone beat AVIF. Removing the smooth part leaves a noise-like residual that AVIF codes worse than the picture itself. A transform-codec residual is closed as a direction; a hybrid would need a texture coder made for residuals (`results/hybrid_sweep.json`).
+
 ## Context bound
 
 `exp_context_bound.py` conditions each attribute on the mean of its four nearest blobs, including later ones that a decoder could not know. The empirical conditional entropy suggests 9–16% (photos) to 24–37% (small screenshots), but with 16 bins over alphabets of up to 1,800 values that number over-fits. Charging honestly, either an adaptive model per bin that pays its own learning or a Laplace centred on the neighbour mean, saves 0–0.8%. A learned hash grid would also have to send its own parameters.

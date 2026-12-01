@@ -97,19 +97,17 @@ flowchart TB
     FU[30 Nov follow-up<br/>GSQ5 compact headers −3% on UI,<br/>GPU quantisation, photo residual<br/>+2.1 dB on Kodak]:::done
     D1[1 Dec · Native coder 31×,<br/>graph quantisation 1.6–3×,<br/>mixture rate model −1 to −3%,<br/>gradient boxes −44% on gradient UI]:::done
     NOW((WE ARE HERE)):::now
-    N1[Next · Gradient detection<br/>through text]:::next
-    N2[Next · Photos: better<br/>hybrid with a transform codec]:::next
     N3[Next · Trained feed-forward<br/>initialiser]:::next
-    X1[Tried and dropped:<br/>codebook hopping, 2-stage codebooks,<br/>neighbour, colour, tile and spatial context,<br/>learned blob shapes, short fits,<br/>texture pyramid, half-size warm start]:::drop
+    N4[Open · Photos: a texture<br/>coder made for residuals]:::next
+    X1[Tried and dropped:<br/>codebook hopping, 2-stage codebooks,<br/>neighbour, colour, tile and spatial context,<br/>learned blob shapes, short fits,<br/>texture pyramid, half-size warm start,<br/>AVIF residual hybrid, stripe merge]:::drop
 
     I --> V1 --> V2 --> V5 --> V6
     V5 --> S1
     V6 --> SY --> BX --> FU --> D1 --> NOW
     V6 --> SP --> FU
     V2 -.- X1
-    NOW -.-> N1
-    NOW -.-> N2
     NOW -.-> N3
+    NOW -.-> N4
 ```
 
 **Progress on one image** (a 3D render, 8,000 blobs). Each bar is the quality difference against AVIF at the *same file size*:

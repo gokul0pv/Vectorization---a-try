@@ -1,0 +1,1457 @@
+[
+ {
+  "image": "kodim03",
+  "blobs": 200,
+  "residual_quality": 20,
+  "bytes": 8981,
+  "psnr": 31.241,
+  "base_bytes": 3184
+ },
+ {
+  "image": "kodim03",
+  "blobs": 200,
+  "residual_quality": 35,
+  "bytes": 14259,
+  "psnr": 33.506,
+  "base_bytes": 3184
+ },
+ {
+  "image": "kodim03",
+  "blobs": 200,
+  "residual_quality": 50,
+  "bytes": 24615,
+  "psnr": 36.413,
+  "base_bytes": 3184
+ },
+ {
+  "image": "kodim03",
+  "blobs": 200,
+  "residual_quality": 60,
+  "bytes": 34229,
+  "psnr": 38.325,
+  "base_bytes": 3184
+ },
+ {
+  "image": "kodim03",
+  "blobs": 200,
+  "residual_quality": 70,
+  "bytes": 44590,
+  "psnr": 39.842,
+  "base_bytes": 3184
+ },
+ {
+  "image": "kodim03",
+  "blobs": 200,
+  "residual_quality": 80,
+  "bytes": 58256,
+  "psnr": 41.277,
+  "base_bytes": 3184
+ },
+ {
+  "image": "kodim03",
+  "blobs": 200,
+  "residual_quality": 90,
+  "bytes": 92245,
+  "psnr": 43.428,
+  "base_bytes": 3184
+ },
+ {
+  "image": "kodim03",
+  "blobs": 500,
+  "residual_quality": 20,
+  "bytes": 10708,
+  "psnr": 31.472,
+  "base_bytes": 5692
+ },
+ {
+  "image": "kodim03",
+  "blobs": 500,
+  "residual_quality": 35,
+  "bytes": 16078,
+  "psnr": 33.684,
+  "base_bytes": 5692
+ },
+ {
+  "image": "kodim03",
+  "blobs": 500,
+  "residual_quality": 50,
+  "bytes": 26722,
+  "psnr": 36.634,
+  "base_bytes": 5692
+ },
+ {
+  "image": "kodim03",
+  "blobs": 500,
+  "residual_quality": 60,
+  "bytes": 36255,
+  "psnr": 38.462,
+  "base_bytes": 5692
+ },
+ {
+  "image": "kodim03",
+  "blobs": 500,
+  "residual_quality": 70,
+  "bytes": 46410,
+  "psnr": 39.97,
+  "base_bytes": 5692
+ },
+ {
+  "image": "kodim03",
+  "blobs": 500,
+  "residual_quality": 80,
+  "bytes": 60076,
+  "psnr": 41.353,
+  "base_bytes": 5692
+ },
+ {
+  "image": "kodim03",
+  "blobs": 500,
+  "residual_quality": 90,
+  "bytes": 94453,
+  "psnr": 43.532,
+  "base_bytes": 5692
+ },
+ {
+  "image": "kodim03",
+  "blobs": 1000,
+  "residual_quality": 20,
+  "bytes": 13167,
+  "psnr": 31.923,
+  "base_bytes": 9682
+ },
+ {
+  "image": "kodim03",
+  "blobs": 1000,
+  "residual_quality": 35,
+  "bytes": 18600,
+  "psnr": 33.969,
+  "base_bytes": 9682
+ },
+ {
+  "image": "kodim03",
+  "blobs": 1000,
+  "residual_quality": 50,
+  "bytes": 29227,
+  "psnr": 36.859,
+  "base_bytes": 9682
+ },
+ {
+  "image": "kodim03",
+  "blobs": 1000,
+  "residual_quality": 60,
+  "bytes": 38385,
+  "psnr": 38.656,
+  "base_bytes": 9682
+ },
+ {
+  "image": "kodim03",
+  "blobs": 1000,
+  "residual_quality": 70,
+  "bytes": 48293,
+  "psnr": 40.112,
+  "base_bytes": 9682
+ },
+ {
+  "image": "kodim03",
+  "blobs": 1000,
+  "residual_quality": 80,
+  "bytes": 61981,
+  "psnr": 41.457,
+  "base_bytes": 9682
+ },
+ {
+  "image": "kodim03",
+  "blobs": 1000,
+  "residual_quality": 90,
+  "bytes": 95873,
+  "psnr": 43.605,
+  "base_bytes": 9682
+ },
+ {
+  "image": "kodim03",
+  "blobs": 2000,
+  "residual_quality": 20,
+  "bytes": 18351,
+  "psnr": 33.029,
+  "base_bytes": 16359
+ },
+ {
+  "image": "kodim03",
+  "blobs": 2000,
+  "residual_quality": 35,
+  "bytes": 22651,
+  "psnr": 34.646,
+  "base_bytes": 16359
+ },
+ {
+  "image": "kodim03",
+  "blobs": 2000,
+  "residual_quality": 50,
+  "bytes": 32991,
+  "psnr": 37.378,
+  "base_bytes": 16359
+ },
+ {
+  "image": "kodim03",
+  "blobs": 2000,
+  "residual_quality": 60,
+  "bytes": 41236,
+  "psnr": 38.99,
+  "base_bytes": 16359
+ },
+ {
+  "image": "kodim03",
+  "blobs": 2000,
+  "residual_quality": 70,
+  "bytes": 50930,
+  "psnr": 40.38,
+  "base_bytes": 16359
+ },
+ {
+  "image": "kodim03",
+  "blobs": 2000,
+  "residual_quality": 80,
+  "bytes": 64106,
+  "psnr": 41.659,
+  "base_bytes": 16359
+ },
+ {
+  "image": "kodim03",
+  "blobs": 2000,
+  "residual_quality": 90,
+  "bytes": 97212,
+  "psnr": 43.762,
+  "base_bytes": 16359
+ },
+ {
+  "image": "kodim03",
+  "blobs": 4000,
+  "residual_quality": 20,
+  "bytes": 28489,
+  "psnr": 34.407,
+  "base_bytes": 27502
+ },
+ {
+  "image": "kodim03",
+  "blobs": 4000,
+  "residual_quality": 35,
+  "bytes": 31310,
+  "psnr": 35.533,
+  "base_bytes": 27502
+ },
+ {
+  "image": "kodim03",
+  "blobs": 4000,
+  "residual_quality": 50,
+  "bytes": 40305,
+  "psnr": 38.016,
+  "base_bytes": 27502
+ },
+ {
+  "image": "kodim03",
+  "blobs": 4000,
+  "residual_quality": 60,
+  "bytes": 47649,
+  "psnr": 39.461,
+  "base_bytes": 27502
+ },
+ {
+  "image": "kodim03",
+  "blobs": 4000,
+  "residual_quality": 70,
+  "bytes": 56502,
+  "psnr": 40.783,
+  "base_bytes": 27502
+ },
+ {
+  "image": "kodim03",
+  "blobs": 4000,
+  "residual_quality": 80,
+  "bytes": 69159,
+  "psnr": 41.972,
+  "base_bytes": 27502
+ },
+ {
+  "image": "kodim03",
+  "blobs": 4000,
+  "residual_quality": 90,
+  "bytes": 101465,
+  "psnr": 43.967,
+  "base_bytes": 27502
+ },
+ {
+  "image": "kodim03",
+  "bd_rate_hybrid_vs_avif": 43.76,
+  "envelope_blobs": [
+   200,
+   500,
+   1000,
+   2000,
+   4000
+  ]
+ },
+ {
+  "image": "kodim07",
+  "blobs": 200,
+  "residual_quality": 20,
+  "bytes": 11149,
+  "psnr": 29.624,
+  "base_bytes": 3167
+ },
+ {
+  "image": "kodim07",
+  "blobs": 200,
+  "residual_quality": 35,
+  "bytes": 16885,
+  "psnr": 32.13,
+  "base_bytes": 3167
+ },
+ {
+  "image": "kodim07",
+  "blobs": 200,
+  "residual_quality": 50,
+  "bytes": 27380,
+  "psnr": 35.18,
+  "base_bytes": 3167
+ },
+ {
+  "image": "kodim07",
+  "blobs": 200,
+  "residual_quality": 60,
+  "bytes": 37571,
+  "psnr": 37.161,
+  "base_bytes": 3167
+ },
+ {
+  "image": "kodim07",
+  "blobs": 200,
+  "residual_quality": 70,
+  "bytes": 49671,
+  "psnr": 39.025,
+  "base_bytes": 3167
+ },
+ {
+  "image": "kodim07",
+  "blobs": 200,
+  "residual_quality": 80,
+  "bytes": 64283,
+  "psnr": 40.542,
+  "base_bytes": 3167
+ },
+ {
+  "image": "kodim07",
+  "blobs": 200,
+  "residual_quality": 90,
+  "bytes": 99363,
+  "psnr": 42.814,
+  "base_bytes": 3167
+ },
+ {
+  "image": "kodim07",
+  "blobs": 500,
+  "residual_quality": 20,
+  "bytes": 13469,
+  "psnr": 29.735,
+  "base_bytes": 5944
+ },
+ {
+  "image": "kodim07",
+  "blobs": 500,
+  "residual_quality": 35,
+  "bytes": 19756,
+  "psnr": 32.325,
+  "base_bytes": 5944
+ },
+ {
+  "image": "kodim07",
+  "blobs": 500,
+  "residual_quality": 50,
+  "bytes": 30833,
+  "psnr": 35.315,
+  "base_bytes": 5944
+ },
+ {
+  "image": "kodim07",
+  "blobs": 500,
+  "residual_quality": 60,
+  "bytes": 41330,
+  "psnr": 37.288,
+  "base_bytes": 5944
+ },
+ {
+  "image": "kodim07",
+  "blobs": 500,
+  "residual_quality": 70,
+  "bytes": 53459,
+  "psnr": 39.11,
+  "base_bytes": 5944
+ },
+ {
+  "image": "kodim07",
+  "blobs": 500,
+  "residual_quality": 80,
+  "bytes": 68364,
+  "psnr": 40.616,
+  "base_bytes": 5944
+ },
+ {
+  "image": "kodim07",
+  "blobs": 500,
+  "residual_quality": 90,
+  "bytes": 104339,
+  "psnr": 42.902,
+  "base_bytes": 5944
+ },
+ {
+  "image": "kodim07",
+  "blobs": 1000,
+  "residual_quality": 20,
+  "bytes": 16869,
+  "psnr": 30.117,
+  "base_bytes": 10349
+ },
+ {
+  "image": "kodim07",
+  "blobs": 1000,
+  "residual_quality": 35,
+  "bytes": 23545,
+  "psnr": 32.657,
+  "base_bytes": 10349
+ },
+ {
+  "image": "kodim07",
+  "blobs": 1000,
+  "residual_quality": 50,
+  "bytes": 35216,
+  "psnr": 35.693,
+  "base_bytes": 10349
+ },
+ {
+  "image": "kodim07",
+  "blobs": 1000,
+  "residual_quality": 60,
+  "bytes": 46479,
+  "psnr": 37.733,
+  "base_bytes": 10349
+ },
+ {
+  "image": "kodim07",
+  "blobs": 1000,
+  "residual_quality": 70,
+  "bytes": 57951,
+  "psnr": 39.297,
+  "base_bytes": 10349
+ },
+ {
+  "image": "kodim07",
+  "blobs": 1000,
+  "residual_quality": 80,
+  "bytes": 72733,
+  "psnr": 40.761,
+  "base_bytes": 10349
+ },
+ {
+  "image": "kodim07",
+  "blobs": 1000,
+  "residual_quality": 90,
+  "bytes": 109563,
+  "psnr": 43.044,
+  "base_bytes": 10349
+ },
+ {
+  "image": "kodim07",
+  "blobs": 2000,
+  "residual_quality": 20,
+  "bytes": 22103,
+  "psnr": 30.905,
+  "base_bytes": 18086
+ },
+ {
+  "image": "kodim07",
+  "blobs": 2000,
+  "residual_quality": 35,
+  "bytes": 28863,
+  "psnr": 33.202,
+  "base_bytes": 18086
+ },
+ {
+  "image": "kodim07",
+  "blobs": 2000,
+  "residual_quality": 50,
+  "bytes": 40962,
+  "psnr": 36.178,
+  "base_bytes": 18086
+ },
+ {
+  "image": "kodim07",
+  "blobs": 2000,
+  "residual_quality": 60,
+  "bytes": 51396,
+  "psnr": 38.111,
+  "base_bytes": 18086
+ },
+ {
+  "image": "kodim07",
+  "blobs": 2000,
+  "residual_quality": 70,
+  "bytes": 62200,
+  "psnr": 39.569,
+  "base_bytes": 18086
+ },
+ {
+  "image": "kodim07",
+  "blobs": 2000,
+  "residual_quality": 80,
+  "bytes": 76901,
+  "psnr": 40.968,
+  "base_bytes": 18086
+ },
+ {
+  "image": "kodim07",
+  "blobs": 2000,
+  "residual_quality": 90,
+  "bytes": 113846,
+  "psnr": 43.189,
+  "base_bytes": 18086
+ },
+ {
+  "image": "kodim07",
+  "blobs": 4000,
+  "residual_quality": 20,
+  "bytes": 32298,
+  "psnr": 32.857,
+  "base_bytes": 30784
+ },
+ {
+  "image": "kodim07",
+  "blobs": 4000,
+  "residual_quality": 35,
+  "bytes": 36984,
+  "psnr": 34.313,
+  "base_bytes": 30784
+ },
+ {
+  "image": "kodim07",
+  "blobs": 4000,
+  "residual_quality": 50,
+  "bytes": 48566,
+  "psnr": 36.955,
+  "base_bytes": 30784
+ },
+ {
+  "image": "kodim07",
+  "blobs": 4000,
+  "residual_quality": 60,
+  "bytes": 57850,
+  "psnr": 38.592,
+  "base_bytes": 30784
+ },
+ {
+  "image": "kodim07",
+  "blobs": 4000,
+  "residual_quality": 70,
+  "bytes": 68035,
+  "psnr": 39.968,
+  "base_bytes": 30784
+ },
+ {
+  "image": "kodim07",
+  "blobs": 4000,
+  "residual_quality": 80,
+  "bytes": 82434,
+  "psnr": 41.248,
+  "base_bytes": 30784
+ },
+ {
+  "image": "kodim07",
+  "blobs": 4000,
+  "residual_quality": 90,
+  "bytes": 118135,
+  "psnr": 43.378,
+  "base_bytes": 30784
+ },
+ {
+  "image": "kodim07",
+  "bd_rate_hybrid_vs_avif": 38.38,
+  "envelope_blobs": [
+   200,
+   500,
+   1000,
+   2000,
+   4000
+  ]
+ },
+ {
+  "image": "kodim23",
+  "blobs": 200,
+  "residual_quality": 20,
+  "bytes": 8897,
+  "psnr": 31.759,
+  "base_bytes": 3226
+ },
+ {
+  "image": "kodim23",
+  "blobs": 200,
+  "residual_quality": 35,
+  "bytes": 13218,
+  "psnr": 34.045,
+  "base_bytes": 3226
+ },
+ {
+  "image": "kodim23",
+  "blobs": 200,
+  "residual_quality": 50,
+  "bytes": 21977,
+  "psnr": 36.561,
+  "base_bytes": 3226
+ },
+ {
+  "image": "kodim23",
+  "blobs": 200,
+  "residual_quality": 60,
+  "bytes": 30247,
+  "psnr": 38.012,
+  "base_bytes": 3226
+ },
+ {
+  "image": "kodim23",
+  "blobs": 200,
+  "residual_quality": 70,
+  "bytes": 40738,
+  "psnr": 39.358,
+  "base_bytes": 3226
+ },
+ {
+  "image": "kodim23",
+  "blobs": 200,
+  "residual_quality": 80,
+  "bytes": 56184,
+  "psnr": 40.534,
+  "base_bytes": 3226
+ },
+ {
+  "image": "kodim23",
+  "blobs": 200,
+  "residual_quality": 90,
+  "bytes": 95949,
+  "psnr": 42.597,
+  "base_bytes": 3226
+ },
+ {
+  "image": "kodim23",
+  "blobs": 500,
+  "residual_quality": 20,
+  "bytes": 10503,
+  "psnr": 32.12,
+  "base_bytes": 5887
+ },
+ {
+  "image": "kodim23",
+  "blobs": 500,
+  "residual_quality": 35,
+  "bytes": 14935,
+  "psnr": 34.38,
+  "base_bytes": 5887
+ },
+ {
+  "image": "kodim23",
+  "blobs": 500,
+  "residual_quality": 50,
+  "bytes": 23822,
+  "psnr": 36.921,
+  "base_bytes": 5887
+ },
+ {
+  "image": "kodim23",
+  "blobs": 500,
+  "residual_quality": 60,
+  "bytes": 32011,
+  "psnr": 38.396,
+  "base_bytes": 5887
+ },
+ {
+  "image": "kodim23",
+  "blobs": 500,
+  "residual_quality": 70,
+  "bytes": 42037,
+  "psnr": 39.653,
+  "base_bytes": 5887
+ },
+ {
+  "image": "kodim23",
+  "blobs": 500,
+  "residual_quality": 80,
+  "bytes": 57774,
+  "psnr": 40.878,
+  "base_bytes": 5887
+ },
+ {
+  "image": "kodim23",
+  "blobs": 500,
+  "residual_quality": 90,
+  "bytes": 96683,
+  "psnr": 43.02,
+  "base_bytes": 5887
+ },
+ {
+  "image": "kodim23",
+  "blobs": 1000,
+  "residual_quality": 20,
+  "bytes": 12806,
+  "psnr": 32.884,
+  "base_bytes": 9757
+ },
+ {
+  "image": "kodim23",
+  "blobs": 1000,
+  "residual_quality": 35,
+  "bytes": 17122,
+  "psnr": 35.002,
+  "base_bytes": 9757
+ },
+ {
+  "image": "kodim23",
+  "blobs": 1000,
+  "residual_quality": 50,
+  "bytes": 25874,
+  "psnr": 37.46,
+  "base_bytes": 9757
+ },
+ {
+  "image": "kodim23",
+  "blobs": 1000,
+  "residual_quality": 60,
+  "bytes": 33680,
+  "psnr": 38.83,
+  "base_bytes": 9757
+ },
+ {
+  "image": "kodim23",
+  "blobs": 1000,
+  "residual_quality": 70,
+  "bytes": 43161,
+  "psnr": 39.947,
+  "base_bytes": 9757
+ },
+ {
+  "image": "kodim23",
+  "blobs": 1000,
+  "residual_quality": 80,
+  "bytes": 58496,
+  "psnr": 41.116,
+  "base_bytes": 9757
+ },
+ {
+  "image": "kodim23",
+  "blobs": 1000,
+  "residual_quality": 90,
+  "bytes": 96976,
+  "psnr": 43.232,
+  "base_bytes": 9757
+ },
+ {
+  "image": "kodim23",
+  "blobs": 2000,
+  "residual_quality": 20,
+  "bytes": 17796,
+  "psnr": 34.382,
+  "base_bytes": 16307
+ },
+ {
+  "image": "kodim23",
+  "blobs": 2000,
+  "residual_quality": 35,
+  "bytes": 21179,
+  "psnr": 35.8,
+  "base_bytes": 16307
+ },
+ {
+  "image": "kodim23",
+  "blobs": 2000,
+  "residual_quality": 50,
+  "bytes": 29360,
+  "psnr": 37.924,
+  "base_bytes": 16307
+ },
+ {
+  "image": "kodim23",
+  "blobs": 2000,
+  "residual_quality": 60,
+  "bytes": 36584,
+  "psnr": 39.206,
+  "base_bytes": 16307
+ },
+ {
+  "image": "kodim23",
+  "blobs": 2000,
+  "residual_quality": 70,
+  "bytes": 45662,
+  "psnr": 40.223,
+  "base_bytes": 16307
+ },
+ {
+  "image": "kodim23",
+  "blobs": 2000,
+  "residual_quality": 80,
+  "bytes": 60546,
+  "psnr": 41.322,
+  "base_bytes": 16307
+ },
+ {
+  "image": "kodim23",
+  "blobs": 2000,
+  "residual_quality": 90,
+  "bytes": 98231,
+  "psnr": 43.407,
+  "base_bytes": 16307
+ },
+ {
+  "image": "kodim23",
+  "blobs": 4000,
+  "residual_quality": 20,
+  "bytes": 28305,
+  "psnr": 36.37,
+  "base_bytes": 27590
+ },
+ {
+  "image": "kodim23",
+  "blobs": 4000,
+  "residual_quality": 35,
+  "bytes": 30004,
+  "psnr": 36.892,
+  "base_bytes": 27590
+ },
+ {
+  "image": "kodim23",
+  "blobs": 4000,
+  "residual_quality": 50,
+  "bytes": 36919,
+  "psnr": 38.609,
+  "base_bytes": 27590
+ },
+ {
+  "image": "kodim23",
+  "blobs": 4000,
+  "residual_quality": 60,
+  "bytes": 42819,
+  "psnr": 39.641,
+  "base_bytes": 27590
+ },
+ {
+  "image": "kodim23",
+  "blobs": 4000,
+  "residual_quality": 70,
+  "bytes": 51618,
+  "psnr": 40.529,
+  "base_bytes": 27590
+ },
+ {
+  "image": "kodim23",
+  "blobs": 4000,
+  "residual_quality": 80,
+  "bytes": 66016,
+  "psnr": 41.535,
+  "base_bytes": 27590
+ },
+ {
+  "image": "kodim23",
+  "blobs": 4000,
+  "residual_quality": 90,
+  "bytes": 103006,
+  "psnr": 43.592,
+  "base_bytes": 27590
+ },
+ {
+  "image": "kodim23",
+  "bd_rate_hybrid_vs_avif": 31.82,
+  "envelope_blobs": [
+   200,
+   500,
+   1000,
+   2000,
+   4000
+  ]
+ },
+ {
+  "image": "ribbons",
+  "blobs": 200,
+  "residual_quality": 20,
+  "bytes": 4399,
+  "psnr": 36.113,
+  "base_bytes": 2450
+ },
+ {
+  "image": "ribbons",
+  "blobs": 200,
+  "residual_quality": 35,
+  "bytes": 5581,
+  "psnr": 38.328,
+  "base_bytes": 2450
+ },
+ {
+  "image": "ribbons",
+  "blobs": 200,
+  "residual_quality": 50,
+  "bytes": 7825,
+  "psnr": 40.728,
+  "base_bytes": 2450
+ },
+ {
+  "image": "ribbons",
+  "blobs": 200,
+  "residual_quality": 60,
+  "bytes": 9442,
+  "psnr": 42.115,
+  "base_bytes": 2450
+ },
+ {
+  "image": "ribbons",
+  "blobs": 200,
+  "residual_quality": 70,
+  "bytes": 11212,
+  "psnr": 43.046,
+  "base_bytes": 2450
+ },
+ {
+  "image": "ribbons",
+  "blobs": 200,
+  "residual_quality": 80,
+  "bytes": 13665,
+  "psnr": 44.129,
+  "base_bytes": 2450
+ },
+ {
+  "image": "ribbons",
+  "blobs": 200,
+  "residual_quality": 90,
+  "bytes": 19671,
+  "psnr": 45.901,
+  "base_bytes": 2450
+ },
+ {
+  "image": "ribbons",
+  "blobs": 500,
+  "residual_quality": 20,
+  "bytes": 5439,
+  "psnr": 40.805,
+  "base_bytes": 4673
+ },
+ {
+  "image": "ribbons",
+  "blobs": 500,
+  "residual_quality": 35,
+  "bytes": 6032,
+  "psnr": 42.299,
+  "base_bytes": 4673
+ },
+ {
+  "image": "ribbons",
+  "blobs": 500,
+  "residual_quality": 50,
+  "bytes": 7244,
+  "psnr": 43.802,
+  "base_bytes": 4673
+ },
+ {
+  "image": "ribbons",
+  "blobs": 500,
+  "residual_quality": 60,
+  "bytes": 8207,
+  "psnr": 44.736,
+  "base_bytes": 4673
+ },
+ {
+  "image": "ribbons",
+  "blobs": 500,
+  "residual_quality": 70,
+  "bytes": 9201,
+  "psnr": 45.237,
+  "base_bytes": 4673
+ },
+ {
+  "image": "ribbons",
+  "blobs": 500,
+  "residual_quality": 80,
+  "bytes": 11019,
+  "psnr": 46.036,
+  "base_bytes": 4673
+ },
+ {
+  "image": "ribbons",
+  "blobs": 500,
+  "residual_quality": 90,
+  "bytes": 15148,
+  "psnr": 47.242,
+  "base_bytes": 4673
+ },
+ {
+  "image": "ribbons",
+  "blobs": 1000,
+  "residual_quality": 20,
+  "bytes": 7721,
+  "psnr": 44.195,
+  "base_bytes": 7257
+ },
+ {
+  "image": "ribbons",
+  "blobs": 1000,
+  "residual_quality": 35,
+  "bytes": 7939,
+  "psnr": 45.14,
+  "base_bytes": 7257
+ },
+ {
+  "image": "ribbons",
+  "blobs": 1000,
+  "residual_quality": 50,
+  "bytes": 8726,
+  "psnr": 45.344,
+  "base_bytes": 7257
+ },
+ {
+  "image": "ribbons",
+  "blobs": 1000,
+  "residual_quality": 60,
+  "bytes": 9356,
+  "psnr": 46.113,
+  "base_bytes": 7257
+ },
+ {
+  "image": "ribbons",
+  "blobs": 1000,
+  "residual_quality": 70,
+  "bytes": 10183,
+  "psnr": 46.353,
+  "base_bytes": 7257
+ },
+ {
+  "image": "ribbons",
+  "blobs": 1000,
+  "residual_quality": 80,
+  "bytes": 11469,
+  "psnr": 47.034,
+  "base_bytes": 7257
+ },
+ {
+  "image": "ribbons",
+  "blobs": 1000,
+  "residual_quality": 90,
+  "bytes": 14828,
+  "psnr": 47.975,
+  "base_bytes": 7257
+ },
+ {
+  "image": "ribbons",
+  "blobs": 2000,
+  "residual_quality": 20,
+  "bytes": 12426,
+  "psnr": 46.182,
+  "base_bytes": 12016
+ },
+ {
+  "image": "ribbons",
+  "blobs": 2000,
+  "residual_quality": 35,
+  "bytes": 12482,
+  "psnr": 47.41,
+  "base_bytes": 12016
+ },
+ {
+  "image": "ribbons",
+  "blobs": 2000,
+  "residual_quality": 50,
+  "bytes": 12826,
+  "psnr": 46.697,
+  "base_bytes": 12016
+ },
+ {
+  "image": "ribbons",
+  "blobs": 2000,
+  "residual_quality": 60,
+  "bytes": 13289,
+  "psnr": 47.119,
+  "base_bytes": 12016
+ },
+ {
+  "image": "ribbons",
+  "blobs": 2000,
+  "residual_quality": 70,
+  "bytes": 13955,
+  "psnr": 47.058,
+  "base_bytes": 12016
+ },
+ {
+  "image": "ribbons",
+  "blobs": 2000,
+  "residual_quality": 80,
+  "bytes": 15152,
+  "psnr": 47.388,
+  "base_bytes": 12016
+ },
+ {
+  "image": "ribbons",
+  "blobs": 2000,
+  "residual_quality": 90,
+  "bytes": 18313,
+  "psnr": 48.085,
+  "base_bytes": 12016
+ },
+ {
+  "image": "ribbons",
+  "blobs": 4000,
+  "residual_quality": 20,
+  "bytes": 21108,
+  "psnr": 46.811,
+  "base_bytes": 20699
+ },
+ {
+  "image": "ribbons",
+  "blobs": 4000,
+  "residual_quality": 35,
+  "bytes": 21158,
+  "psnr": 48.395,
+  "base_bytes": 20699
+ },
+ {
+  "image": "ribbons",
+  "blobs": 4000,
+  "residual_quality": 50,
+  "bytes": 21447,
+  "psnr": 47.659,
+  "base_bytes": 20699
+ },
+ {
+  "image": "ribbons",
+  "blobs": 4000,
+  "residual_quality": 60,
+  "bytes": 21823,
+  "psnr": 47.766,
+  "base_bytes": 20699
+ },
+ {
+  "image": "ribbons",
+  "blobs": 4000,
+  "residual_quality": 70,
+  "bytes": 22322,
+  "psnr": 47.567,
+  "base_bytes": 20699
+ },
+ {
+  "image": "ribbons",
+  "blobs": 4000,
+  "residual_quality": 80,
+  "bytes": 23383,
+  "psnr": 47.97,
+  "base_bytes": 20699
+ },
+ {
+  "image": "ribbons",
+  "blobs": 4000,
+  "residual_quality": 90,
+  "bytes": 26201,
+  "psnr": 48.395,
+  "base_bytes": 20699
+ },
+ {
+  "image": "ribbons",
+  "bd_rate_hybrid_vs_avif": 59.27,
+  "envelope_blobs": [
+   200,
+   500,
+   1000,
+   2000,
+   4000
+  ]
+ },
+ {
+  "image": "spheres",
+  "blobs": 200,
+  "residual_quality": 20,
+  "bytes": 3309,
+  "psnr": 37.091,
+  "base_bytes": 2199
+ },
+ {
+  "image": "spheres",
+  "blobs": 200,
+  "residual_quality": 35,
+  "bytes": 4099,
+  "psnr": 39.442,
+  "base_bytes": 2199
+ },
+ {
+  "image": "spheres",
+  "blobs": 200,
+  "residual_quality": 50,
+  "bytes": 5565,
+  "psnr": 42.113,
+  "base_bytes": 2199
+ },
+ {
+  "image": "spheres",
+  "blobs": 200,
+  "residual_quality": 60,
+  "bytes": 6747,
+  "psnr": 43.77,
+  "base_bytes": 2199
+ },
+ {
+  "image": "spheres",
+  "blobs": 200,
+  "residual_quality": 70,
+  "bytes": 7946,
+  "psnr": 44.81,
+  "base_bytes": 2199
+ },
+ {
+  "image": "spheres",
+  "blobs": 200,
+  "residual_quality": 80,
+  "bytes": 9893,
+  "psnr": 45.841,
+  "base_bytes": 2199
+ },
+ {
+  "image": "spheres",
+  "blobs": 200,
+  "residual_quality": 90,
+  "bytes": 14200,
+  "psnr": 47.413,
+  "base_bytes": 2199
+ },
+ {
+  "image": "spheres",
+  "blobs": 500,
+  "residual_quality": 20,
+  "bytes": 4587,
+  "psnr": 39.203,
+  "base_bytes": 3931
+ },
+ {
+  "image": "spheres",
+  "blobs": 500,
+  "residual_quality": 35,
+  "bytes": 5133,
+  "psnr": 40.486,
+  "base_bytes": 3931
+ },
+ {
+  "image": "spheres",
+  "blobs": 500,
+  "residual_quality": 50,
+  "bytes": 6537,
+  "psnr": 42.7,
+  "base_bytes": 3931
+ },
+ {
+  "image": "spheres",
+  "blobs": 500,
+  "residual_quality": 60,
+  "bytes": 7674,
+  "psnr": 44.031,
+  "base_bytes": 3931
+ },
+ {
+  "image": "spheres",
+  "blobs": 500,
+  "residual_quality": 70,
+  "bytes": 8938,
+  "psnr": 45.07,
+  "base_bytes": 3931
+ },
+ {
+  "image": "spheres",
+  "blobs": 500,
+  "residual_quality": 80,
+  "bytes": 10798,
+  "psnr": 46.197,
+  "base_bytes": 3931
+ },
+ {
+  "image": "spheres",
+  "blobs": 500,
+  "residual_quality": 90,
+  "bytes": 14924,
+  "psnr": 47.667,
+  "base_bytes": 3931
+ },
+ {
+  "image": "spheres",
+  "blobs": 1000,
+  "residual_quality": 20,
+  "bytes": 6331,
+  "psnr": 42.717,
+  "base_bytes": 5885
+ },
+ {
+  "image": "spheres",
+  "blobs": 1000,
+  "residual_quality": 35,
+  "bytes": 6523,
+  "psnr": 43.127,
+  "base_bytes": 5885
+ },
+ {
+  "image": "spheres",
+  "blobs": 1000,
+  "residual_quality": 50,
+  "bytes": 7425,
+  "psnr": 44.129,
+  "base_bytes": 5885
+ },
+ {
+  "image": "spheres",
+  "blobs": 1000,
+  "residual_quality": 60,
+  "bytes": 8238,
+  "psnr": 45.023,
+  "base_bytes": 5885
+ },
+ {
+  "image": "spheres",
+  "blobs": 1000,
+  "residual_quality": 70,
+  "bytes": 9419,
+  "psnr": 45.921,
+  "base_bytes": 5885
+ },
+ {
+  "image": "spheres",
+  "blobs": 1000,
+  "residual_quality": 80,
+  "bytes": 11191,
+  "psnr": 46.778,
+  "base_bytes": 5885
+ },
+ {
+  "image": "spheres",
+  "blobs": 1000,
+  "residual_quality": 90,
+  "bytes": 15423,
+  "psnr": 48.177,
+  "base_bytes": 5885
+ },
+ {
+  "image": "spheres",
+  "blobs": 2000,
+  "residual_quality": 20,
+  "bytes": 8596,
+  "psnr": 45.509,
+  "base_bytes": 8172
+ },
+ {
+  "image": "spheres",
+  "blobs": 2000,
+  "residual_quality": 35,
+  "bytes": 8678,
+  "psnr": 45.863,
+  "base_bytes": 8172
+ },
+ {
+  "image": "spheres",
+  "blobs": 2000,
+  "residual_quality": 50,
+  "bytes": 9146,
+  "psnr": 45.818,
+  "base_bytes": 8172
+ },
+ {
+  "image": "spheres",
+  "blobs": 2000,
+  "residual_quality": 60,
+  "bytes": 9591,
+  "psnr": 46.297,
+  "base_bytes": 8172
+ },
+ {
+  "image": "spheres",
+  "blobs": 2000,
+  "residual_quality": 70,
+  "bytes": 10426,
+  "psnr": 46.574,
+  "base_bytes": 8172
+ },
+ {
+  "image": "spheres",
+  "blobs": 2000,
+  "residual_quality": 80,
+  "bytes": 11998,
+  "psnr": 47.215,
+  "base_bytes": 8172
+ },
+ {
+  "image": "spheres",
+  "blobs": 2000,
+  "residual_quality": 90,
+  "bytes": 16094,
+  "psnr": 48.456,
+  "base_bytes": 8172
+ },
+ {
+  "image": "spheres",
+  "blobs": 4000,
+  "residual_quality": 20,
+  "bytes": 11570,
+  "psnr": 46.663,
+  "base_bytes": 11155
+ },
+ {
+  "image": "spheres",
+  "blobs": 4000,
+  "residual_quality": 35,
+  "bytes": 11623,
+  "psnr": 47.65,
+  "base_bytes": 11155
+ },
+ {
+  "image": "spheres",
+  "blobs": 4000,
+  "residual_quality": 50,
+  "bytes": 11880,
+  "psnr": 46.943,
+  "base_bytes": 11155
+ },
+ {
+  "image": "spheres",
+  "blobs": 4000,
+  "residual_quality": 60,
+  "bytes": 12147,
+  "psnr": 47.236,
+  "base_bytes": 11155
+ },
+ {
+  "image": "spheres",
+  "blobs": 4000,
+  "residual_quality": 70,
+  "bytes": 12656,
+  "psnr": 47.108,
+  "base_bytes": 11155
+ },
+ {
+  "image": "spheres",
+  "blobs": 4000,
+  "residual_quality": 80,
+  "bytes": 13824,
+  "psnr": 47.456,
+  "base_bytes": 11155
+ },
+ {
+  "image": "spheres",
+  "blobs": 4000,
+  "residual_quality": 90,
+  "bytes": 17404,
+  "psnr": 48.367,
+  "base_bytes": 11155
+ },
+ {
+  "image": "spheres",
+  "bd_rate_hybrid_vs_avif": 53.43,
+  "envelope_blobs": [
+   200,
+   500,
+   1000,
+   2000,
+   4000
+  ]
+ }
+]
