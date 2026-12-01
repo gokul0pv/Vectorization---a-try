@@ -225,7 +225,72 @@ class SQ(torch.nn.Module):
         return int((~keep).sum())
 
 
+def _use_graph(target):
+    from . import model as _m
+    return _m.GRAPHS and target.is_cuda and _m.KERNEL == "cuda" and "cuda" in _m.KERNELS
+
+
+def _run_graph(q, target, lam, iters, groups, log, tag):
+    """_run with one step (forward, rate, backward, Adam) captured as a CUDA
+    graph. In the hard stage the best step is kept on the GPU: each replay
+    compares its loss with the best so far and copies the parameters that
+    produced it (before the Adam update), so there is no host sync per step."""
+    dev = target.device
+    lr0 = [float(g["lr"]) for g in groups]
+    for g in groups:
+        g["lr"] = torch.tensor(g["lr"], device=dev)
+    opt = torch.optim.Adam(groups, fused=True, capturable=True)
+    npx = q.H * q.W
+    params = dict(q.named_parameters())
+    track = q.hard
+    best = torch.full((), float("inf"), device=dev)
+    snap = {k: v.detach().clone() for k, v in params.items()} if track else None
+
+    def set_lr(it):
+        f = 0.5 * (1 + math.cos(math.pi * it / iters))
+        for g, l0 in zip(opt.param_groups, lr0):
+            g["lr"].fill_(l0 * (0.02 + 0.98 * f))
+
+    def step():
+        img, bits = q()
+        loss = bits / npx + lam * 255 ** 2 * F.mse_loss(img, target)
+        if track:
+            with torch.no_grad():
+                better = loss.detach() < best
+                for k, v in params.items():
+                    snap[k].copy_(torch.where(better, v.detach(), snap[k]))
+                best.copy_(torch.minimum(best, loss.detach()))
+        loss.backward()
+        opt.step()
+        return img.detach(), bits.detach()
+
+    warm = min(3, iters)
+    side = torch.cuda.Stream()
+    side.wait_stream(torch.cuda.current_stream())
+    with torch.cuda.stream(side):
+        for it in range(warm):
+            set_lr(it)
+            opt.zero_grad(set_to_none=True)
+            step()
+    torch.cuda.current_stream().wait_stream(side)
+    graph = torch.cuda.CUDAGraph()
+    opt.zero_grad(set_to_none=True)
+    with torch.cuda.graph(graph):
+        img, bits = step()
+    for it in range(warm, iters):
+        set_lr(it)
+        graph.replay()
+        if log and (it % 500 == 0 or it == iters - 1):
+            log(f"  {tag} it {it:5d}  psnr {psnr(img, target):.2f}  attr bpp {bits.item() / npx:.3f}")
+    if track:
+        with torch.no_grad():
+            for k, v in params.items():
+                v.copy_(snap[k])
+
+
 def _run(q, target, lam, iters, groups, log, tag):
+    if _use_graph(target) and iters > 3:
+        return _run_graph(q, target, lam, iters, groups, log, tag)
     opt = torch.optim.Adam(groups, fused=True)
     lr0 = [g["lr"] for g in opt.param_groups]
     npx = q.H * q.W

@@ -89,7 +89,9 @@ Both read `GSQ2`, `GSQ5` and every `GSQ4` option: Beta blobs, adaptive shape pre
 | Fit with boxes + symbols, 2000 steps | 27.6 s | **7.2 s** (CUDA graph) |
 | Decode a file | about 0.35 s (Python) | **5 ms** (C++) / 6 ms (Rust) |
 
-The graph timings above were measured while other jobs shared the GPU. Quantisation training (1600 steps) runs eagerly. Position and shape precision stay on the tensor device during optimization. The hard-stage loss check synchronizes with the host and the file encoder and arithmetic coder use the CPU.
+The graph timings above were measured while other jobs shared the GPU. Quantisation training (1600 steps) is also replayed as a CUDA graph (`sq._run_graph`); the hard stage keeps its best step on the GPU, so no step waits for the host. It went from 8.7 to 5.6 s on Kodak 03 at 8,000 blobs, 6.1 to 3.7 s on Ribbons, and about 3x on layered screenshots (doc 12.8 to 4.3 s, ui 11.4 to 3.9 s), with the same sizes and quality. `GSQ_GRAPHS=0` turns it off.
+
+The arithmetic coder has a C++ twin, `gsimg/ac_native.cpp`, loaded through ctypes when `gsimg/ac_native.dll` exists (`g++ -O2 -shared -static -o gsimg/ac_native.dll gsimg/ac_native.cpp`). It writes the same bytes as the Python coder (`test_ac_native.py`); encoding an 8,000-blob Kodak file went from 1.57 to 0.05 s and decoding from 0.37 to 0.01 s. `GSQ_NATIVE_AC=0` forces the Python coder.
 
 ## What was tried
 
