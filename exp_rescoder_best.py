@@ -18,7 +18,7 @@ def main():
     rows, sums = [], []
     for name in sorted(set(runs[1600]) & set(runs[8000])):
         small = not name.startswith("kodim")
-        path = next((OUT / "open_images").glob(f"{name}.*")) if small else ROOT / "kodak" / f"{name}.png"
+        path = next((ROOT / "open_images").glob(f"{name}.*")) if small else ROOT / "kodak" / f"{name}.png"
         im = load(path, 512) if small else Image.open(path).convert("RGB")
         im = im.crop((0, 0, im.width // 8 * 8, im.height // 8 * 8))
         pts = {"none": runs[8000][name]["plain"], "1600": runs[1600][name]["hybrid"], "8000": runs[8000][name]["hybrid"]}

@@ -1,5 +1,5 @@
 """Download a set of openly licensed test pictures (public domain or CC0 only)
-into out/open_images/ and write docs/OPEN_IMAGES.json with every picture's
+into open_images/ (committed) and write docs/OPEN_IMAGES.json with every picture's
 source page and licence.
 
 Sources:
@@ -15,7 +15,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-DST = ROOT / "out" / "open_images"
+DST = ROOT / "open_images"
 MANIFEST = ROOT / "docs" / "OPEN_IMAGES.json"
 UA = {"User-Agent": "gsq-image-codec-research/1.0 (open test images)"}
 SKIMAGE = "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.24.0/skimage/data/"

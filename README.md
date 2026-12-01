@@ -172,6 +172,7 @@ Two honest caveats:
 | `make_samples.py`, `publish_samples.py`, `samples/` | Sample images and their best outputs |
 | `exp_*.py` | Experiments: quantisation loss breakdown, rate model, learned shapes, symbols |
 | `get_kodak.sh` | Downloads the Kodak test set (not included) |
+| `open_images/` | 56 public-domain / CC0 / NASA test pictures with their sources ([list](open_images/README.md)); `get_open_images.py` downloads them again |
 | `results/` | Benchmark numbers for every milestone (JSON) |
 | `docs/TECHNICAL.md` | Format details, commands, everything tried |
 | `docs/RESEARCH.md` | **Research map:** papers, books and open source from 1980 to 2026 |

@@ -27,7 +27,7 @@ from bench import CACHE, ROOT, cached_fit, load, to_t
 from gsimg.init_net import InitNet
 from gsimg.model import psnr
 
-OPEN = sorted((ROOT / "out" / "open_images").glob("*.*"))
+OPEN = sorted(p for p in (ROOT / "open_images").glob("*.*") if p.suffix in (".jpg", ".png"))
 OPEN_HOLD = {p.stem for p in OPEN[::7]}
 HOLD_OUT = {"kodim03", "kodim07", "kodim23", "ribbons", "spheres"} | OPEN_HOLD
 

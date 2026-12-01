@@ -152,7 +152,7 @@ def cases(blobs):
         b = OUT / (f"{p.stem}_1600_research.gsq" if blobs == 1600 else f"{p.stem}_{blobs}_sq_0.2.gsq")
         if b.exists():
             out.append((p.stem, p, b, False))
-    for p in sorted((OUT / "open_images").glob("*.*"))[::7]:
+    for p in sorted(p for p in (ROOT / "open_images").glob("*.*") if p.suffix in (".jpg", ".png"))[::7]:
         b = OUT / f"{p.stem}_{blobs}_sq_0.2.gsq"
         if b.exists():
             out.append((p.stem, p, b, True))

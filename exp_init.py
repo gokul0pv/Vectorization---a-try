@@ -21,7 +21,7 @@ CASES = [("kodim03", "kodak/kodim03.png", 4000), ("kodim07", "kodak/kodim07.png"
          ("kodim23", "kodak/kodim23.png", 4000), ("ribbons", "samples/ribbons/original.png", 4000),
          ("spheres", "samples/spheres/original.png", 2000)]
 OPEN_CASES = [(p.stem, str(p.relative_to(ROOT)), 4000)
-              for p in sorted((ROOT / "out" / "open_images").glob("*.*"))[::7]]   # held out by train_init.py
+              for p in sorted(p for p in (ROOT / "open_images").glob("*.*") if p.suffix in (".jpg", ".png"))[::7]]   # held out by train_init.py
 STEPS = (500, 1500, 6000)
 
 
