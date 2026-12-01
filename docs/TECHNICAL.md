@@ -56,7 +56,7 @@ With flag bit 3 (boxes), bit 4 adds a linear gradient to some boxes. After the s
 
 ### GSR2: blobs + residual (`gsimg/resid.py`)
 
-`resid.encode(img, gsq, step)` writes `GSR2 | H, W | step, chroma | 5 activity edges | base length | base .gsq | residual`. The residual is coded by `rc_put`/`rc_get` in `gsimg/ac_native.cpp` (8×8 DCT coefficients in zigzag order, adaptive models by band × base activity × nonzeros so far × left/upper neighbour). The base is drawn with `gsq_cpp/gsq_view.exe`, so encoder and decoder see the same pixels. Picture sides must be multiples of 8. Results are in `docs/FOLLOWUP.md`.
+`resid.encode(img, gsq, step)` writes `GSR2 | H, W | step, chroma | 5 activity edges | base length | base .gsq | residual`. The residual is coded by `rc_put`/`rc_get` in `gsimg/ac_native.cpp` (8×8 DCT coefficients in zigzag order, adaptive models by band × base activity × nonzeros so far × left/upper neighbour). The base is drawn with `gsq_cpp/gsq_view.exe`, so encoder and decoder see the same pixels; base activity is an integer (sum of |dx|+|dy| of r+2g+b per block) and a light deblocking filter smooths the residual. Any picture size works (padded to 8×8 blocks). `gsq_view.exe IN.gsr OUT.png` decodes it in C++ (`gsq_cpp/gsr.hpp`); the Rust viewer does not read GSR2, because its base differs from the C++ one on a few pixels. Results are in `docs/FOLLOWUP.md`.
 
 ## Run
 

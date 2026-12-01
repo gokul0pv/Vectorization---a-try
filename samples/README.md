@@ -20,6 +20,12 @@ Every folder has:
 
 `ui2/flat_vs_gradient.png` shows the box layer on the same screen with flat boxes only and with gradient boxes (`make_gradfig.py`).
 
+## GSR2 sample (blobs + residual)
+
+[map_gsr2](map_gsr2/): *1936 Survey of India map of Highlands of Tibet and Surrounding Regions* ([Wikimedia Commons](https://commons.wikimedia.org/wiki/File:1936_Survey_of_India_map_of_Highlands_of_Tibet_and_Surrounding_Regions.jpg), public domain), 512×366. A 4,000-blob base (`blob_base.png`) plus the GSR2 residual: **110.7 KB at 38.98 dB**. At the same size AVIF reaches 38.63 dB and JPEG XL 35.59 dB (`avif_same_size.png`, `jxl_same_size.png`). This is one of the better pictures for GSR2; over the 8 held-out open pictures it is on average 27% bigger than AVIF and 5% bigger than JPEG XL ([details](../docs/FOLLOWUP.md)).
+
+Open it with `gsq_view.exe samples/map_gsr2/map.gsr out.png` (C++ viewer).
+
 Open any `.gsq` yourself (no Python or GPU needed):
 ```
 gsq_view.exe samples/spheres/spheres.gsq out.png --scale 4 --csv blobs.csv

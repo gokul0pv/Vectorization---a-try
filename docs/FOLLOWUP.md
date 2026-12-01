@@ -225,3 +225,27 @@ With the blob picture as base, the same coder needs 8–12% fewer bytes than wit
 | AVIF (best of 4:2:0 / 4:4:4) | +12.1% | 1 / 24 (kodim23, −3.4%) |
 
 This is the first configuration in the project that beats JPEG XL on photos on average. AVIF is still about 12% ahead; its larger transforms, intra prediction and loop filters are what the 8×8 DCT lacks. Only the Python decoder reads GSR2 so far.
+
+## GSR2, continued
+
+Tuned on 6 Kodak pictures with real files (`exp_gsr2_tune.py`; best base per rate, BD-rate against AVIF):
+
+| Change | vs AVIF | vs JPEG XL |
+|---|---|---|
+| GSR2 as above | +15.9% | −7.3% |
+| + deblocking filter on the residual (α 1.0, β 0.5, tc 0.25 steps) | +12.5% | −9.6% |
+| + integer base activity (sum of \|dx\|+\|dy\| of luma r+2g+b per block) | +12.4% | −9.7% |
+
+Tried and not kept:
+- a higher threshold for coding a coefficient as ±1 (rate–distortion zeroing): worse at every setting, since this coder gains from keeping small coefficients
+- seven base choices (two blob counts × three base λ) instead of three: no gain
+- adaptive 16×16 transforms (estimate, `exp_blocksize.py`): −2.1% only, not worth the format work yet
+- activity from blob centres per block instead of base pixels (`exp_gsr2_tune.py`): about 1 point worse. Blob positions are exact in every language, while the drawn base differs between the C++ and Rust renderers on 2–13 pixels per picture by one level, and a changed pixel can move a block to another context. So only decoders that draw the base with the C++ renderer read GSR2: Python (which calls it) and `gsq_cpp/gsr.hpp`. The Rust viewer does not.
+
+**All 24 Kodak pictures, real files** (`exp_gsr2.py`): **−5.2% against JPEG XL** (smaller on 18 of 24) and **+8.7% against AVIF** (smaller on kodim23, −6.0%; within 1.4–3.4% on kodim21, 18, 13 and 17).
+
+**The 8 held-out open pictures** (`results/gsr2_open.json`; sizes any, padded to 8×8 blocks): mean +27.4% against AVIF and +5.1% against JPEG XL. GSR2 is smaller than JPEG XL on four (tiles −21.9%, a 1936 map −19.2%, a 1794 map −8.5%, a photograph −4.5%) and far behind both on a smooth Moon picture (+93% / +84%) and a poster (+54% / +6%).
+
+The C++ viewer decodes GSR2 (`gsq_cpp/gsr.hpp`, 45–120 ms for a Kodak picture) and matches Python within one level on at most a few pixels (`test_gsr2.py`). Pictures of any size work: picture and base are padded by repeating their edge pixels.
+
+`samples/map_gsr2/` shows one public-domain map at 110.7 KB: 38.98 dB, against AVIF 38.63 dB and JPEG XL 35.59 dB at the same size.

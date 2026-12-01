@@ -1,0 +1,18 @@
+{
+ "gsr2_bytes": 110669,
+ "gsr2_psnr": 38.977,
+ "base_blobs": 4000,
+ "base_bytes": 31145,
+ "step": 7.0,
+ "avif": {
+  "bytes": 102155,
+  "psnr": 38.632
+ },
+ "jxl": {
+  "bytes": 107278,
+  "psnr": 35.587
+ },
+ "source": "https://commons.wikimedia.org/wiki/File:1936_Survey_of_India_map_of_Highlands_of_Tibet_and_Surrounding_Regions.jpg",
+ "title": "File:1936 Survey of India map of Highlands of Tibet and Surrounding Regions.jpg",
+ "licence": "Public domain"
+}
