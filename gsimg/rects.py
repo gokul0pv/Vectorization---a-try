@@ -119,7 +119,7 @@ def init_colours(boxes, target):
 import os as _os
 
 GRAD_BOXES = _os.environ.get("GSQ_GRAD_BOXES", "1") != "0"
-GRAD_THROUGH_TEXT = _os.environ.get("GSQ_GRAD_TEXT", "0") != "0"   # stripe merge: no gain measured (results/gradboxes_stripe_merge.json)
+GRAD_THROUGH_TEXT = _os.environ.get("GSQ_GRAD_TEXT", "1") != "0"   # stripe merge: -10% BD-rate on ui2 (results/gradboxes_stripe_merge.json)
 
 
 def find_grads(a8, tol=3, min_side=8, fill=0.6, max_err=2.5, min_change=6.0):
@@ -176,19 +176,40 @@ def find_rects_grad(a, **kw):
     return boxes, slopes
 
 
-def merge_stripes(flat, a8, fg_thr=24, max_thick=16, max_gap=40, min_run=3, max_err=2.5, min_change=6.0, slack=6):
+def _robust_plane(px, max_err=3.0, min_inliers=0.6, drop=6.0):
+    """Plane per channel through a box's pixels, ignoring outliers (text,
+    rounded corners): fit, drop pixels more than `drop` levels off, refit.
+    Returns the total change (gx rgb, gy rgb) or None if the plane does not
+    fit at least min_inliers of the pixels within max_err."""
+    h, w, _ = px.shape
+    if h < 3 or w < 3:
+        return None
+    v, u = np.mgrid[0:h, 0:w]
+    A = np.stack([np.ones(h * w), (u.ravel() + 0.5) / w - 0.5, (v.ravel() + 0.5) / h - 0.5], 1)
+    y = px.reshape(-1, 3)
+    keep = np.abs(y - np.median(y, 0)).max(1) <= 40      # start near the main colour (text, corners out)
+    for _ in range(5):
+        if keep.sum() < 3 * 3:
+            return None
+        coef, *_ = np.linalg.lstsq(A[keep], y[keep], rcond=None)
+        err = np.abs(A @ coef - y).max(1)
+        keep = err <= drop
+    good = err <= max_err
+    if good.mean() < min_inliers:
+        return None
+    return np.r_[coef[1], coef[2]]
+
+
+def merge_stripes(flat, a8, fg_thr=24, max_thick=16, max_gap=40, min_run=3, min_change=6.0, slack=6):
     """Gradients the plane detector misses (text crossing them, or a region
     that leaks into a neighbour of almost the same colour) still show up in
     the flat detector as stacks of stripes (one per colour level, up to
     max_thick px, with gaps where text was). Stripes stacked along one axis
     with about the same span (within `slack` px) and gaps up to max_gap
-    become one gradient box if the mean colour along the stack (text
-    replaced by the median background) lies on a line. Returns the
-    remaining flat boxes and the new gradient boxes and slopes (0..255
-    total change)."""
-    bg = cv2.medianBlur(a8, 15)
-    fg = np.abs(a8.astype(np.float32) - bg.astype(np.float32)).max(2) > fg_thr
-    clean = np.where(fg[..., None], bg, a8).astype(np.float64)
+    become one gradient box if a plane fits at least 60% of the box's
+    pixels within 3 levels (_robust_plane: text and rounded corners are
+    outliers). Flat stripes inside it go. Returns the remaining flat boxes
+    and the new gradient boxes and slopes (0..255 total change)."""
     used = np.zeros(len(flat), bool)
     out_b, out_s = [], []
     for axis in (1, 0):               # 1: horizontal stripes stacked in y (vertical gradient)
@@ -207,34 +228,21 @@ def merge_stripes(flat, a8, fg_thr=24, max_thick=16, max_gap=40, min_run=3, max_
             else:
                 runs.append([i])
         for run in runs:
-            run = list(run)
-            for _ in range(3):            # robust: drop stripes off the line, refit
-                if len(run) < min_run:
-                    break
-                r = flat[run]
-                s0, s1 = int(np.median(r[:, slo])), int(np.median(r[:, shi]))
-                t0, t1 = int(r[:, lo].min()), int(r[:, hi].max())
-                n = t1 - t0
-                means = np.array([clean[b[1]:b[3], b[0]:b[2]].reshape(-1, 3).mean(0) for b in r])
-                mids = ((r[:, lo] + r[:, hi]) / 2 - t0) / n - 0.5
-                thick = (r[:, hi] - r[:, lo]).astype(np.float64)
-                A = np.stack([np.ones(len(r)), mids], 1)
-                w = np.sqrt(thick)[:, None]
-                coef, *_ = np.linalg.lstsq(A * w, means * w, rcond=None)
-                err = np.abs(A @ coef - means).max(1)
-                good = err <= max_err
-                if good.all():
-                    break
-                run = [i for i, g in zip(run, good) if g]
-            if len(run) < min_run or not good.all() or np.abs(coef[1]).max() < min_change:
+            if len(run) < min_run:
                 continue
-            if thick[good].sum() < 0.7 * n:   # most of the stack must be on the line
-                continue
+            r = flat[run]
             box = [0, 0, 0, 0]
-            box[slo], box[shi], box[lo], box[hi] = s0, s1, t0, t1
+            box[slo], box[shi] = int(np.median(r[:, slo])), int(np.median(r[:, shi]))
+            box[lo], box[hi] = int(r[:, lo].min()), int(r[:, hi].max())
+            x0, y0, x1, y1 = box
+            fit = _robust_plane(a8[y0:y1, x0:x1].astype(np.float64))
+            if fit is None or np.abs(fit).max() < min_change:
+                continue
+            inside = (flat[:, 0] >= x0) & (flat[:, 1] >= y0) & (flat[:, 2] <= x1) & (flat[:, 3] <= y1)
             used[run] = True
+            used |= inside & (np.minimum(flat[:, 2] - flat[:, 0], flat[:, 3] - flat[:, 1]) <= max_thick)
             out_b.append(box)
-            out_s.append(np.r_[np.zeros(3), coef[1]] if axis == 1 else np.r_[coef[1], np.zeros(3)])
+            out_s.append(fit)
     keep = ~used          # stripes off the line stay as flat boxes on top
     return (flat[keep], np.array(out_b, np.int64).reshape(-1, 4), np.array(out_s, np.float64).reshape(-1, 6))
 

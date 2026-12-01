@@ -4,8 +4,8 @@
   "gradient_boxes": false,
   "blobs": 300,
   "lam": 0.05,
-  "bytes": 6953,
-  "psnr": 28.298,
+  "bytes": 6957,
+  "psnr": 28.3,
   "boxes": 746,
   "gradient": 0,
   "avif_same_bytes": 48.236
@@ -15,8 +15,8 @@
   "gradient_boxes": false,
   "blobs": 300,
   "lam": 0.2,
-  "bytes": 7190,
-  "psnr": 28.307,
+  "bytes": 7194,
+  "psnr": 28.309,
   "boxes": 746,
   "gradient": 0,
   "avif_same_bytes": 48.444
@@ -26,8 +26,8 @@
   "gradient_boxes": false,
   "blobs": 1000,
   "lam": 0.05,
-  "bytes": 11652,
-  "psnr": 36.01,
+  "bytes": 11644,
+  "psnr": 35.996,
   "boxes": 746,
   "gradient": 0,
   "avif_same_bytes": 50.576
@@ -37,8 +37,8 @@
   "gradient_boxes": false,
   "blobs": 1000,
   "lam": 0.2,
-  "bytes": 12648,
-  "psnr": 36.166,
+  "bytes": 12646,
+  "psnr": 36.18,
   "boxes": 746,
   "gradient": 0,
   "avif_same_bytes": 50.576
@@ -48,8 +48,8 @@
   "gradient_boxes": false,
   "blobs": 2000,
   "lam": 0.05,
-  "bytes": 17121,
-  "psnr": 39.887,
+  "bytes": 17126,
+  "psnr": 39.831,
   "boxes": 746,
   "gradient": 0,
   "avif_same_bytes": 50.831
@@ -59,8 +59,8 @@
   "gradient_boxes": false,
   "blobs": 2000,
   "lam": 0.2,
-  "bytes": 19139,
-  "psnr": 40.442,
+  "bytes": 19141,
+  "psnr": 40.438,
   "boxes": 746,
   "gradient": 0,
   "avif_same_bytes": 50.831
@@ -70,54 +70,54 @@
   "gradient_boxes": true,
   "blobs": 300,
   "lam": 0.05,
-  "bytes": 3581,
-  "psnr": 29.009,
-  "boxes": 128,
-  "gradient": 10,
+  "bytes": 3305,
+  "psnr": 28.935,
+  "boxes": 85,
+  "gradient": 15,
+  "avif_same_bytes": 38.489
+ },
+ {
+  "image": "ui2",
+  "gradient_boxes": true,
+  "blobs": 300,
+  "lam": 0.2,
+  "bytes": 3610,
+  "psnr": 28.947,
+  "boxes": 85,
+  "gradient": 15,
   "avif_same_bytes": 40.791
  },
  {
   "image": "ui2",
   "gradient_boxes": true,
-  "blobs": 300,
-  "lam": 0.2,
-  "bytes": 3887,
-  "psnr": 29.02,
-  "boxes": 128,
-  "gradient": 10,
-  "avif_same_bytes": 42.26
- },
- {
-  "image": "ui2",
-  "gradient_boxes": true,
   "blobs": 1000,
   "lam": 0.05,
-  "bytes": 7450,
-  "psnr": 37.31,
-  "boxes": 128,
-  "gradient": 10,
-  "avif_same_bytes": 48.713
+  "bytes": 6833,
+  "psnr": 38.217,
+  "boxes": 85,
+  "gradient": 15,
+  "avif_same_bytes": 48.236
  },
  {
   "image": "ui2",
   "gradient_boxes": true,
   "blobs": 1000,
   "lam": 0.2,
-  "bytes": 8665,
-  "psnr": 37.443,
-  "boxes": 128,
-  "gradient": 10,
-  "avif_same_bytes": 49.367
+  "bytes": 8085,
+  "psnr": 38.335,
+  "boxes": 85,
+  "gradient": 15,
+  "avif_same_bytes": 49.217
  },
  {
   "image": "ui2",
   "gradient_boxes": true,
   "blobs": 2000,
   "lam": 0.05,
-  "bytes": 11993,
-  "psnr": 41.436,
-  "boxes": 128,
-  "gradient": 10,
+  "bytes": 11735,
+  "psnr": 41.306,
+  "boxes": 85,
+  "gradient": 15,
   "avif_same_bytes": 50.576
  },
  {
@@ -125,34 +125,34 @@
   "gradient_boxes": true,
   "blobs": 2000,
   "lam": 0.2,
-  "bytes": 14157,
-  "psnr": 42.031,
-  "boxes": 128,
-  "gradient": 10,
+  "bytes": 14136,
+  "psnr": 41.916,
+  "boxes": 85,
+  "gradient": 15,
   "avif_same_bytes": 50.831
  },
  {
   "image": "ui2",
-  "bd_rate_pct": -43.81
+  "bd_rate_pct": -50.24
  },
  {
   "image": "ui",
   "gradient_boxes": false,
   "blobs": 300,
   "lam": 0.05,
-  "bytes": 3032,
-  "psnr": 29.386,
+  "bytes": 3025,
+  "psnr": 29.387,
   "boxes": 72,
   "gradient": 0,
-  "avif_same_bytes": 43.274
+  "avif_same_bytes": 42.362
  },
  {
   "image": "ui",
   "gradient_boxes": false,
   "blobs": 300,
   "lam": 0.2,
-  "bytes": 3285,
-  "psnr": 29.41,
+  "bytes": 3286,
+  "psnr": 29.405,
   "boxes": 72,
   "gradient": 0,
   "avif_same_bytes": 44.298
@@ -162,8 +162,8 @@
   "gradient_boxes": false,
   "blobs": 1000,
   "lam": 0.05,
-  "bytes": 5873,
-  "psnr": 41.81,
+  "bytes": 5860,
+  "psnr": 41.881,
   "boxes": 72,
   "gradient": 0,
   "avif_same_bytes": 51.616
@@ -173,8 +173,8 @@
   "gradient_boxes": false,
   "blobs": 1000,
   "lam": 0.2,
-  "bytes": 6665,
-  "psnr": 42.307,
+  "bytes": 6687,
+  "psnr": 42.298,
   "boxes": 72,
   "gradient": 0,
   "avif_same_bytes": 52.228
@@ -184,8 +184,8 @@
   "gradient_boxes": false,
   "blobs": 2000,
   "lam": 0.05,
-  "bytes": 9400,
-  "psnr": 47.038,
+  "bytes": 9409,
+  "psnr": 47.009,
   "boxes": 72,
   "gradient": 0,
   "avif_same_bytes": 52.836
@@ -195,8 +195,8 @@
   "gradient_boxes": false,
   "blobs": 2000,
   "lam": 0.2,
-  "bytes": 11405,
-  "psnr": 49.141,
+  "bytes": 11468,
+  "psnr": 49.316,
   "boxes": 72,
   "gradient": 0,
   "avif_same_bytes": 52.836
@@ -206,8 +206,8 @@
   "gradient_boxes": true,
   "blobs": 300,
   "lam": 0.05,
-  "bytes": 2936,
-  "psnr": 29.399,
+  "bytes": 2969,
+  "psnr": 29.413,
   "boxes": 72,
   "gradient": 0,
   "avif_same_bytes": 42.362
@@ -217,19 +217,19 @@
   "gradient_boxes": true,
   "blobs": 300,
   "lam": 0.2,
-  "bytes": 3184,
-  "psnr": 29.429,
+  "bytes": 3242,
+  "psnr": 29.436,
   "boxes": 72,
   "gradient": 0,
-  "avif_same_bytes": 43.855
+  "avif_same_bytes": 44.298
  },
  {
   "image": "ui",
   "gradient_boxes": true,
   "blobs": 1000,
   "lam": 0.05,
-  "bytes": 5924,
-  "psnr": 42.066,
+  "bytes": 5907,
+  "psnr": 41.618,
   "boxes": 72,
   "gradient": 0,
   "avif_same_bytes": 51.824
@@ -239,8 +239,8 @@
   "gradient_boxes": true,
   "blobs": 1000,
   "lam": 0.2,
-  "bytes": 6738,
-  "psnr": 42.398,
+  "bytes": 6769,
+  "psnr": 42.051,
   "boxes": 72,
   "gradient": 0,
   "avif_same_bytes": 52.228
@@ -250,8 +250,8 @@
   "gradient_boxes": true,
   "blobs": 2000,
   "lam": 0.05,
-  "bytes": 9404,
-  "psnr": 46.716,
+  "bytes": 9389,
+  "psnr": 46.914,
   "boxes": 72,
   "gradient": 0,
   "avif_same_bytes": 52.836
@@ -261,14 +261,14 @@
   "gradient_boxes": true,
   "blobs": 2000,
   "lam": 0.2,
-  "bytes": 11379,
-  "psnr": 48.896,
+  "bytes": 11412,
+  "psnr": 49.34,
   "boxes": 72,
   "gradient": 0,
   "avif_same_bytes": 52.836
  },
  {
   "image": "ui",
-  "bd_rate_pct": -0.75
+  "bd_rate_pct": 0.55
  }
 ]

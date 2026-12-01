@@ -91,15 +91,15 @@ def bytes_for(pts, target_psnr):
             return round(math.exp(math.log(b0) + f * (math.log(b1) - math.log(b0))))
 
 
-def cached_fit(name, tgt, N, iters, beta=False, img=None):
+def cached_fit(name, tgt, N, iters, beta=False, img=None, learned_init=False):
     """img given = try the symbol layer (repeated shapes); plain fit if none found."""
     CACHE.mkdir(parents=True, exist_ok=True)
-    f = CACHE / f"{name}_{tgt.shape[1]}_{N}_{iters}_r20{'_beta' if beta else ''}{'_layers' + ('g' if rects.GRAD_BOXES else '') + ('2' if rects.GRAD_BOXES and rects.GRAD_THROUGH_TEXT else '') if img is not None else ''}.pt"
+    f = CACHE / f"{name}_{tgt.shape[1]}_{N}_{iters}_r20{'_beta' if beta else ''}{'_layers' + ('g' if rects.GRAD_BOXES else '') + ('3' if rects.GRAD_BOXES and rects.GRAD_THROUGH_TEXT else '') if img is not None else ''}{'_li' if learned_init and img is None else ''}.pt"
     if f.exists():
         return torch.load(f, weights_only=False)
     m = symbols.fit_auto(img, tgt, N, iters, log=print) if img is not None else None
     if m is None:
-        m = fit(tgt, N, iters, log=print, beta=beta)
+        m = fit(tgt, N, iters, log=print, beta=beta, learned_init=learned_init)
     torch.save(m, f)
     return m
 
@@ -112,6 +112,7 @@ def main():
     ap.add_argument("--lam", default="0.05")
     ap.add_argument("--size", type=int, default=512)
     ap.add_argument("--iters", type=int, default=6000)
+    ap.add_argument("--fast", action="store_true", help="500 fit steps from the learned initialiser (models/init_net.npz)")
     ap.add_argument("--k", type=float, default=sq.K_POS)
     ap.add_argument("--tag", default="run")
     ap.add_argument("--beta", action="store_true", help="Beta blobs (sharpness k per blob, GSQ4)")
@@ -137,7 +138,8 @@ def main():
             lossless["jxl_lossless_bytes"] = b.tell()
         lams = [float(x) for x in a.lam.split(",")] if a.mode == "sq" else [None]
         for N in map(int, a.n.split(",")):
-            m = cached_fit(name, tgt, N, a.iters, a.beta, np.asarray(im) if a.symbols else None)
+            m = cached_fit(name, tgt, N, 500 if a.fast else a.iters, a.beta, np.asarray(im) if a.symbols else None,
+                           learned_init=a.fast)
             raw = psnr(m().detach(), tgt)
             for lam in lams:
                 print(f"{name} {im.size} N={N} mode={a.mode} lam={lam}")

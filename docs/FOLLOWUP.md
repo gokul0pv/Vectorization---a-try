@@ -86,6 +86,10 @@ Starting revision `d689c59`. Same measures as above: decoded 8-bit RGB PSNR, ful
 | Spatial context, honest bound | Under 1% even with non-causal neighbours; the 9–16% "ceiling" was over-fitting | Dropped |
 | Blobs + learned texture pyramid, joint vs sequential | Joint +0.2 dB but 5–6% more bytes; both lose to blobs alone | Dropped |
 | Half-resolution warm start | Same quality as a plain shorter fit of equal time | Dropped |
+| Learned initialiser | +0.6 to +1.6 dB at equal size after 500 steps on held-out pictures; equal at 6,000 | Kept as `learned_init` / `bench.py --fast` |
+| Gradient merge through text | ui2: 158 → 85 boxes, −10% BD-rate on top of gradient boxes | Kept, on by default |
+| AVIF first, blobs on top | +14 to +16% BD-rate against AVIF | Dropped |
+| Blobs + AVIF residual, all splits | +32 to +59% BD-rate against AVIF | Dropped |
 
 ## Coder
 
@@ -116,7 +120,7 @@ The detector misses gradients that text crosses (the sidebar, most buttons), bec
 
 ### Gradients crossed by text
 
-`rects.merge_stripes` (`GSQ_GRAD_TEXT=1`) finds the gradients the plane detector misses. These are gradients broken by text, or regions that leak into a neighbour of almost the same colour, as the sidebar of `ui2` does. In the flat detector they appear as stacks of stripes, one per colour level, with gaps where text was. Stripes with about the same span are grouped and fitted with a line, robustly: stripes holding text edges are dropped and stay flat boxes on top. A group becomes one gradient box when at least 70% of it lies on the line. On `ui2` the whole sidebar became one box (158 → 128 boxes, 10 gradients); the small buttons are still missed. The BD-rate against plane-only gradient boxes was +0.24% on `ui2` and +1.5% on `ui` (refit noise; same boxes), so the stripes it removes were already cheap. It is off by default (`results/gradboxes_stripe_merge.json`).
+`rects.merge_stripes` (on by default; `GSQ_GRAD_TEXT=0` turns it off) finds the gradients the plane detector misses. These are gradients broken by text, small buttons, and regions that leak into a neighbour of almost the same colour, as the sidebar of `ui2` does. In the flat detector they appear as stacks of stripes, one per colour level, with gaps where text was. Stripes with about the same span and gaps up to 40 px are grouped. A group becomes one gradient box when a plane fits at least 60% of the box's pixels within 3 levels; the fit starts from the pixels near the median colour and drops outliers, so text and rounded corners do not pull it. The first version fitted only the stripe means, and its 70% coverage rule rejected the buttons; it found the sidebar alone and gained nothing. With the pixel fit, `ui2` goes from 158 to 85 boxes with 15 gradients (sidebar and 5 of 6 buttons), and files are **10% smaller** than with plane-only gradient boxes (50% smaller than flat boxes). On `ui`, `doc` and `chart` the boxes are unchanged (the +2.8% on `ui` is refit noise). See `results/gradboxes_stripe_merge.json` and the updated `gradient_boxes.png`.
 
 ## Learned texture, joint training
 
@@ -135,6 +139,26 @@ The detector misses gradients that text crosses (the sidebar, most buttons), bec
 | spheres (render) | +53.4% |
 
 No split helps, not even on the renders where blobs alone beat AVIF. Removing the smooth part leaves a noise-like residual that AVIF codes worse than the picture itself. A transform-codec residual is closed as a direction; a hybrid would need a texture coder made for residuals (`results/hybrid_sweep.json`).
+
+## AVIF first, blobs on top
+
+`exp_avif_blobs.py` reverses the hybrid. AVIF codes the picture at quality 30, 50 or 70 (better of 4:2:0 and 4:4:4), and 200, 500 or 1,000 blobs are fitted to the signed AVIF error and coded as a normal `.gsq`. The blobs add 0.1–0.6 dB on photos and 1.1–6.1 dB on renders, but they cost more than the same gain from a higher AVIF quality. Envelope BD-rate against AVIF alone: kodim03 +13.7%, kodim23 +13.8%, ribbons +16.2%, spheres +14.4%. That is better than a blob base with an AVIF residual (+32 to +59%), but it still loses (`results/avif_blobs.json`).
+
+## Learned initialiser
+
+`gsimg/init_net.py` is a small dilated convolutional net (seven 3×3 layers, 48 channels, 119k weights, `models/init_net.npz`). For each pixel it predicts how likely a blob is there, and that blob's shape and colour. It also gets the blob budget as an input. `train_init.py` trains it on 73 finished fits of 47 pictures (Kodak, the test screens, Earthrise and local wallpapers that are not published), with kodim03, kodim07, kodim23, ribbons and spheres held out. Training took 3.2 minutes on the RTX 5060. `model.fit(..., learned_init=True)` draws the N starting positions from the predicted map and takes shapes and colours from it; `bench.py --fast` uses it with 500 steps.
+
+On the held-out pictures, quality at equal file size over three quantiser settings (`exp_init.py bd`):
+
+| Image | 500 steps | 1,500 steps |
+|---|---|---|
+| kodim03 | +0.67 dB | +0.34 dB |
+| kodim07 | +0.59 dB | +0.13 dB |
+| kodim23 | +0.69 dB | +0.22 dB |
+| ribbons | +1.57 dB | +1.20 dB |
+| spheres | +0.78 dB | −0.36 dB |
+
+At 6,000 steps both starts end at the same quality (`results/learned_init.json`). In practice 500 learned steps (1.4 s for 4,000 blobs) match about 1,500 Sobel steps (4.2 s), a 3× faster fit. The full-quality default stays the 6,000-step Sobel fit. The density part learned little (cross-entropy 9.76 against 10.15 for a uniform map); most of the gain comes from the starting shapes and colours.
 
 ## Context bound
 
@@ -156,5 +180,9 @@ python make_tests.py ui2
 python exp_gradboxes.py            # joint; add shape-first for the prototype
 python exp_texture.py kodim03 --lams 0.1,0.4
 python exp_coarse.py
+python train_init.py --more     # learned initialiser, about 5 min
+python exp_init.py bd
+python exp_hybrid.py
+python exp_avif_blobs.py
 python exp_followup.py verify
 ```

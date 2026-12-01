@@ -95,18 +95,16 @@ flowchart TB
     BX[Boxes<br/>panels, bars, lines<br/>UI 8× → 2× AVIF]:::done
     SP[CUDA graphs<br/>fit 1.6–3.8× faster]:::done
     FU[30 Nov follow-up<br/>GSQ5 compact headers −3% on UI,<br/>GPU quantisation, photo residual<br/>+2.1 dB on Kodak]:::done
-    D1[1 Dec · Native coder 31×,<br/>graph quantisation 1.6–3×,<br/>mixture rate model −1 to −3%,<br/>gradient boxes −44% on gradient UI]:::done
+    D1[1 Dec · Native coder 31×,<br/>graph quantisation 1.6–3×,<br/>mixture rate model −1 to −3%,<br/>gradient boxes −50% on gradient UI,<br/>learned initialiser 3× faster fits]:::done
     NOW((WE ARE HERE)):::now
-    N3[Next · Trained feed-forward<br/>initialiser]:::next
     N4[Open · Photos: a texture<br/>coder made for residuals]:::next
-    X1[Tried and dropped:<br/>codebook hopping, 2-stage codebooks,<br/>neighbour, colour, tile and spatial context,<br/>learned blob shapes, short fits,<br/>texture pyramid, half-size warm start,<br/>AVIF residual hybrid, stripe merge]:::drop
+    X1[Tried and dropped:<br/>codebook hopping, 2-stage codebooks,<br/>neighbour, colour, tile and spatial context,<br/>learned blob shapes, short fits,<br/>texture pyramid, half-size warm start,<br/>AVIF residual and AVIF+blobs hybrids]:::drop
 
     I --> V1 --> V2 --> V5 --> V6
     V5 --> S1
     V6 --> SY --> BX --> FU --> D1 --> NOW
     V6 --> SP --> FU
     V2 -.- X1
-    NOW -.-> N3
     NOW -.-> N4
 ```
 

@@ -48,6 +48,18 @@
     "max_python_difference_4x": 1
   },
   {
+    "file": "ui2.gsq",
+    "decoder": "cpp",
+    "max_python_difference": 1,
+    "max_python_difference_4x": 1
+  },
+  {
+    "file": "ui2.gsq",
+    "decoder": "rust",
+    "max_python_difference": 1,
+    "max_python_difference_4x": 1
+  },
+  {
     "file": "ui_8000_sq_0.05_beta.gsq",
     "decoder": "cpp",
     "max_python_difference": 1,

@@ -1,0 +1,382 @@
+[
+ {
+  "image": "kodim03",
+  "avif_quality": 30,
+  "avif_bytes": 8291,
+  "avif_psnr": 33.071,
+  "blobs": 200,
+  "blob_bytes": 1773,
+  "bytes": 10069,
+  "psnr": 33.265
+ },
+ {
+  "image": "kodim03",
+  "avif_quality": 30,
+  "avif_bytes": 8291,
+  "avif_psnr": 33.071,
+  "blobs": 500,
+  "blob_bytes": 3482,
+  "bytes": 11778,
+  "psnr": 33.439
+ },
+ {
+  "image": "kodim03",
+  "avif_quality": 30,
+  "avif_bytes": 8291,
+  "avif_psnr": 33.071,
+  "blobs": 1000,
+  "blob_bytes": 6245,
+  "bytes": 14541,
+  "psnr": 33.695
+ },
+ {
+  "image": "kodim03",
+  "avif_quality": 50,
+  "avif_bytes": 19679,
+  "avif_psnr": 36.744,
+  "blobs": 200,
+  "blob_bytes": 1390,
+  "bytes": 21074,
+  "psnr": 36.907
+ },
+ {
+  "image": "kodim03",
+  "avif_quality": 50,
+  "avif_bytes": 19679,
+  "avif_psnr": 36.744,
+  "blobs": 500,
+  "blob_bytes": 2573,
+  "bytes": 22257,
+  "psnr": 36.982
+ },
+ {
+  "image": "kodim03",
+  "avif_quality": 50,
+  "avif_bytes": 19679,
+  "avif_psnr": 36.744,
+  "blobs": 1000,
+  "blob_bytes": 4596,
+  "bytes": 24280,
+  "psnr": 37.117
+ },
+ {
+  "image": "kodim03",
+  "avif_quality": 70,
+  "avif_bytes": 37855,
+  "avif_psnr": 40.136,
+  "blobs": 200,
+  "blob_bytes": 961,
+  "bytes": 38821,
+  "psnr": 40.304
+ },
+ {
+  "image": "kodim03",
+  "avif_quality": 70,
+  "avif_bytes": 37855,
+  "avif_psnr": 40.136,
+  "blobs": 500,
+  "blob_bytes": 1693,
+  "bytes": 39553,
+  "psnr": 40.342
+ },
+ {
+  "image": "kodim03",
+  "avif_quality": 70,
+  "avif_bytes": 37855,
+  "avif_psnr": 40.136,
+  "blobs": 1000,
+  "blob_bytes": 2739,
+  "bytes": 40599,
+  "psnr": 40.388
+ },
+ {
+  "image": "kodim03",
+  "bd_rate_combined_vs_avif": -0.03,
+  "bd_rate_blobs_on_avif_vs_avif": 13.66
+ },
+ {
+  "image": "kodim23",
+  "avif_quality": 30,
+  "avif_bytes": 8239,
+  "avif_psnr": 33.479,
+  "blobs": 200,
+  "blob_bytes": 1798,
+  "bytes": 10042,
+  "psnr": 33.747
+ },
+ {
+  "image": "kodim23",
+  "avif_quality": 30,
+  "avif_bytes": 8239,
+  "avif_psnr": 33.479,
+  "blobs": 500,
+  "blob_bytes": 3589,
+  "bytes": 11833,
+  "psnr": 34.005
+ },
+ {
+  "image": "kodim23",
+  "avif_quality": 30,
+  "avif_bytes": 8239,
+  "avif_psnr": 33.479,
+  "blobs": 1000,
+  "blob_bytes": 6589,
+  "bytes": 14833,
+  "psnr": 34.394
+ },
+ {
+  "image": "kodim23",
+  "avif_quality": 50,
+  "avif_bytes": 17835,
+  "avif_psnr": 36.936,
+  "blobs": 200,
+  "blob_bytes": 1431,
+  "bytes": 19271,
+  "psnr": 37.107
+ },
+ {
+  "image": "kodim23",
+  "avif_quality": 50,
+  "avif_bytes": 17835,
+  "avif_psnr": 36.936,
+  "blobs": 500,
+  "blob_bytes": 2688,
+  "bytes": 20528,
+  "psnr": 37.211
+ },
+ {
+  "image": "kodim23",
+  "avif_quality": 50,
+  "avif_bytes": 17835,
+  "avif_psnr": 36.936,
+  "blobs": 1000,
+  "blob_bytes": 4856,
+  "bytes": 22696,
+  "psnr": 37.399
+ },
+ {
+  "image": "kodim23",
+  "avif_quality": 70,
+  "avif_bytes": 35066,
+  "avif_psnr": 39.703,
+  "blobs": 200,
+  "blob_bytes": 1020,
+  "bytes": 36091,
+  "psnr": 39.826
+ },
+ {
+  "image": "kodim23",
+  "avif_quality": 70,
+  "avif_bytes": 35066,
+  "avif_psnr": 39.703,
+  "blobs": 500,
+  "blob_bytes": 1809,
+  "bytes": 36880,
+  "psnr": 39.869
+ },
+ {
+  "image": "kodim23",
+  "avif_quality": 70,
+  "avif_bytes": 35066,
+  "avif_psnr": 39.703,
+  "blobs": 1000,
+  "blob_bytes": 2952,
+  "bytes": 38023,
+  "psnr": 39.933
+ },
+ {
+  "image": "kodim23",
+  "bd_rate_combined_vs_avif": 0.02,
+  "bd_rate_blobs_on_avif_vs_avif": 13.8
+ },
+ {
+  "image": "ribbons",
+  "avif_quality": 30,
+  "avif_bytes": 1843,
+  "avif_psnr": 37.283,
+  "blobs": 200,
+  "blob_bytes": 1589,
+  "bytes": 3437,
+  "psnr": 39.306
+ },
+ {
+  "image": "ribbons",
+  "avif_quality": 30,
+  "avif_bytes": 1843,
+  "avif_psnr": 37.283,
+  "blobs": 500,
+  "blob_bytes": 3299,
+  "bytes": 5147,
+  "psnr": 41.221
+ },
+ {
+  "image": "ribbons",
+  "avif_quality": 30,
+  "avif_bytes": 1843,
+  "avif_psnr": 37.283,
+  "blobs": 1000,
+  "blob_bytes": 5457,
+  "bytes": 7305,
+  "psnr": 43.326
+ },
+ {
+  "image": "ribbons",
+  "avif_quality": 50,
+  "avif_bytes": 2731,
+  "avif_psnr": 40.91,
+  "blobs": 200,
+  "blob_bytes": 1166,
+  "bytes": 3902,
+  "psnr": 42.349
+ },
+ {
+  "image": "ribbons",
+  "avif_quality": 50,
+  "avif_bytes": 2731,
+  "avif_psnr": 40.91,
+  "blobs": 500,
+  "blob_bytes": 2306,
+  "bytes": 5042,
+  "psnr": 43.216
+ },
+ {
+  "image": "ribbons",
+  "avif_quality": 50,
+  "avif_bytes": 2731,
+  "avif_psnr": 40.91,
+  "blobs": 1000,
+  "blob_bytes": 3880,
+  "bytes": 6616,
+  "psnr": 44.255
+ },
+ {
+  "image": "ribbons",
+  "avif_quality": 70,
+  "avif_bytes": 4640,
+  "avif_psnr": 43.98,
+  "blobs": 200,
+  "blob_bytes": 771,
+  "bytes": 5416,
+  "psnr": 45.29
+ },
+ {
+  "image": "ribbons",
+  "avif_quality": 70,
+  "avif_bytes": 4640,
+  "avif_psnr": 43.98,
+  "blobs": 500,
+  "blob_bytes": 1276,
+  "bytes": 5921,
+  "psnr": 45.516
+ },
+ {
+  "image": "ribbons",
+  "avif_quality": 70,
+  "avif_bytes": 4640,
+  "avif_psnr": 43.98,
+  "blobs": 1000,
+  "blob_bytes": 1938,
+  "bytes": 6583,
+  "psnr": 45.861
+ },
+ {
+  "image": "ribbons",
+  "bd_rate_combined_vs_avif": -1.05,
+  "bd_rate_blobs_on_avif_vs_avif": 16.21
+ },
+ {
+  "image": "spheres",
+  "avif_quality": 30,
+  "avif_bytes": 1777,
+  "avif_psnr": 38.6,
+  "blobs": 200,
+  "blob_bytes": 1383,
+  "bytes": 3165,
+  "psnr": 39.957
+ },
+ {
+  "image": "spheres",
+  "avif_quality": 30,
+  "avif_bytes": 1777,
+  "avif_psnr": 38.6,
+  "blobs": 500,
+  "blob_bytes": 2698,
+  "bytes": 4480,
+  "psnr": 41.031
+ },
+ {
+  "image": "spheres",
+  "avif_quality": 30,
+  "avif_bytes": 1777,
+  "avif_psnr": 38.6,
+  "blobs": 1000,
+  "blob_bytes": 4275,
+  "bytes": 6057,
+  "psnr": 42.307
+ },
+ {
+  "image": "spheres",
+  "avif_quality": 50,
+  "avif_bytes": 3121,
+  "avif_psnr": 42.232,
+  "blobs": 200,
+  "blob_bytes": 998,
+  "bytes": 4124,
+  "psnr": 43.327
+ },
+ {
+  "image": "spheres",
+  "avif_quality": 50,
+  "avif_bytes": 3121,
+  "avif_psnr": 42.232,
+  "blobs": 500,
+  "blob_bytes": 1706,
+  "bytes": 4832,
+  "psnr": 43.703
+ },
+ {
+  "image": "spheres",
+  "avif_quality": 50,
+  "avif_bytes": 3121,
+  "avif_psnr": 42.232,
+  "blobs": 1000,
+  "blob_bytes": 2541,
+  "bytes": 5667,
+  "psnr": 44.192
+ },
+ {
+  "image": "spheres",
+  "avif_quality": 70,
+  "avif_bytes": 5178,
+  "avif_psnr": 44.734,
+  "blobs": 200,
+  "blob_bytes": 632,
+  "bytes": 5815,
+  "psnr": 45.949
+ },
+ {
+  "image": "spheres",
+  "avif_quality": 70,
+  "avif_bytes": 5178,
+  "avif_psnr": 44.734,
+  "blobs": 500,
+  "blob_bytes": 819,
+  "bytes": 6002,
+  "psnr": 46.062
+ },
+ {
+  "image": "spheres",
+  "avif_quality": 70,
+  "avif_bytes": 5178,
+  "avif_psnr": 44.734,
+  "blobs": 1000,
+  "blob_bytes": 1029,
+  "bytes": 6212,
+  "psnr": 46.165
+ },
+ {
+  "image": "spheres",
+  "bd_rate_combined_vs_avif": -1.38,
+  "bd_rate_blobs_on_avif_vs_avif": 14.38
+ }
+]
