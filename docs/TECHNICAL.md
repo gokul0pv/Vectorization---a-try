@@ -93,6 +93,10 @@ The graph timings above were measured while other jobs shared the GPU. Quantisat
 
 The arithmetic coder has a C++ twin, `gsimg/ac_native.cpp`, loaded through ctypes when `gsimg/ac_native.dll` exists (`g++ -O2 -shared -static -o gsimg/ac_native.dll gsimg/ac_native.cpp`). It writes the same bytes as the Python coder (`test_ac_native.py`); encoding an 8,000-blob Kodak file went from 1.57 to 0.05 s and decoding from 0.37 to 0.01 s. `GSQ_NATIVE_AC=0` forces the Python coder.
 
+### Training rate model
+
+Training charges each coded value with a mixture of two Laplace distributions per channel (shared centre, a narrow and a wide scale, learned weight). The single Laplace it replaced charged 1.4–6% more than the arithmetic coder actually spends (`exp_rate.py`), so training shrank values more than needed. With the mixture, files at the same quality are 1.1% smaller on Kodak 03, 0.9% on Ribbons and 2.75% on the UI screenshot (BD-rate, `exp_ratemix.py`). Only training changes; the file format is the same. `GSQ_RATE_MIX=0` restores the single Laplace.
+
 ## What was tried
 
 | Idea | Result |

@@ -47,6 +47,8 @@ BOX_S = 510.0     # box colour step (like the base grid)
 COPY_E = 6        # copy positions: 2^-6 = 1/64 px
 EMAX = 7          # finest position step 1/128 px
 K_POS = 0.006     # position step ~ K_POS * sigma_min / colour amplitude
+import os as _os
+RATE_MIX = _os.environ.get("GSQ_RATE_MIX", "1") != "0"   # training rate model: 2-scale Laplace mixture per channel (-1 to -3% BD-rate, exp_ratemix.py)
 
 
 def pos_exp(sym, steps, k):
@@ -143,6 +145,9 @@ class SQ(torch.nn.Module):
         mu = y.median(0).values
         self.mu = P(mu)
         self.logb = P((y - mu).abs().mean(0).clamp_min(0.3).log())
+        if RATE_MIX:   # narrow + wide component, weight learned
+            self.logb2 = P(self.logb.detach() + 1.0)
+            self.wlogit = P(torch.zeros_like(mu))
         self.base = P(m.base.detach().clone())
         self.hard = False
         self.aref = None if SHAPE_AREF is None else float(np.float32(SHAPE_AREF))
@@ -179,6 +184,10 @@ class SQ(torch.nn.Module):
         b = self.logb.exp()
         mu, b = self.mu / sc_b, b / sc_b    # same spread in value units
         p = _lap_cdf(yq + 0.5, mu, b) - _lap_cdf(yq - 0.5, mu, b)
+        if RATE_MIX:
+            b2 = self.logb2.exp() / sc_b
+            w = torch.sigmoid(self.wlogit)
+            p = w * p + (1 - w) * (_lap_cdf(yq + 0.5, mu, b2) - _lap_cdf(yq - 0.5, mu, b2))
         bits = -torch.log2(p.clamp_min(1e-9)).sum()
         nf = self.nf
         with torch.no_grad():
@@ -314,6 +323,10 @@ def _run(q, target, lam, iters, groups, log, tag):
         q.load_state_dict(best_state)
 
 
+def _mix(q):
+    return [q.logb2, q.wlogit] if hasattr(q, "wlogit") else []
+
+
 def _sym_groups(q, lr):
     g = [{"params": [q.pxy], "lr": lr}, {"params": [q.off], "lr": lr / 2}] if q.sym else []
     return g + ([{"params": [q.brgb], "lr": lr / 5}] if q.has_boxes else [])
@@ -326,7 +339,7 @@ def train(m, target, lam=0.2, iters_a=1000, iters_b=600, k=K_POS, log=None):
     _run(q, target, lam, iters_a, [
         {"params": [q.xy], "lr": 0.005},
         {"params": [q.lat], "lr": 0.003},
-        {"params": [q.logstep, q.mu, q.logb], "lr": 0.01},
+        {"params": [q.logstep, q.mu, q.logb] + _mix(q), "lr": 0.01},
         {"params": [q.base], "lr": 0.001},
     ] + _sym_groups(q, 0.005), log, "A")
     n = q.prune()
@@ -337,7 +350,7 @@ def train(m, target, lam=0.2, iters_a=1000, iters_b=600, k=K_POS, log=None):
     _run(q, target, lam, iters_b, [
         {"params": [q.xy], "lr": 0.003},
         {"params": [q.lat], "lr": 0.001},
-        {"params": [q.mu, q.logb], "lr": 0.005},
+        {"params": [q.mu, q.logb] + _mix(q), "lr": 0.005},
         {"params": [q.base], "lr": 0.0005},
     ] + _sym_groups(q, 0.003), log, "B")
     n = q.prune()

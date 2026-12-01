@@ -1,0 +1,158 @@
+[
+ {
+  "image": "kodim03",
+  "mix": false,
+  "lam": 0.05,
+  "bytes": 44871,
+  "psnr": 37.679,
+  "seconds": 6.7
+ },
+ {
+  "image": "kodim03",
+  "mix": false,
+  "lam": 0.2,
+  "bytes": 52371,
+  "psnr": 38.219,
+  "seconds": 5.5
+ },
+ {
+  "image": "kodim03",
+  "mix": false,
+  "lam": 0.8,
+  "bytes": 58424,
+  "psnr": 38.372,
+  "seconds": 5.7
+ },
+ {
+  "image": "kodim03",
+  "mix": true,
+  "lam": 0.05,
+  "bytes": 43954,
+  "psnr": 37.642,
+  "seconds": 6.0
+ },
+ {
+  "image": "kodim03",
+  "mix": true,
+  "lam": 0.2,
+  "bytes": 51114,
+  "psnr": 38.187,
+  "seconds": 5.9
+ },
+ {
+  "image": "kodim03",
+  "mix": true,
+  "lam": 0.8,
+  "bytes": 58139,
+  "psnr": 38.381,
+  "seconds": 5.9
+ },
+ {
+  "image": "kodim03",
+  "bd_rate_pct": -1.12
+ },
+ {
+  "image": "ribbons",
+  "mix": false,
+  "lam": 0.05,
+  "bytes": 16874,
+  "psnr": 45.251,
+  "seconds": 3.8
+ },
+ {
+  "image": "ribbons",
+  "mix": false,
+  "lam": 0.2,
+  "bytes": 20768,
+  "psnr": 49.148,
+  "seconds": 3.8
+ },
+ {
+  "image": "ribbons",
+  "mix": false,
+  "lam": 0.8,
+  "bytes": 23779,
+  "psnr": 51.434,
+  "seconds": 3.7
+ },
+ {
+  "image": "ribbons",
+  "mix": true,
+  "lam": 0.05,
+  "bytes": 16515,
+  "psnr": 45.375,
+  "seconds": 3.9
+ },
+ {
+  "image": "ribbons",
+  "mix": true,
+  "lam": 0.2,
+  "bytes": 20706,
+  "psnr": 49.065,
+  "seconds": 3.9
+ },
+ {
+  "image": "ribbons",
+  "mix": true,
+  "lam": 0.8,
+  "bytes": 23760,
+  "psnr": 51.497,
+  "seconds": 4.0
+ },
+ {
+  "image": "ribbons",
+  "bd_rate_pct": -0.87
+ },
+ {
+  "image": "ui",
+  "mix": false,
+  "lam": 0.05,
+  "bytes": 30054,
+  "psnr": 43.421,
+  "seconds": 4.1
+ },
+ {
+  "image": "ui",
+  "mix": false,
+  "lam": 0.2,
+  "bytes": 37584,
+  "psnr": 47.883,
+  "seconds": 4.1
+ },
+ {
+  "image": "ui",
+  "mix": false,
+  "lam": 0.8,
+  "bytes": 45364,
+  "psnr": 52.206,
+  "seconds": 4.2
+ },
+ {
+  "image": "ui",
+  "mix": true,
+  "lam": 0.05,
+  "bytes": 28888,
+  "psnr": 43.526,
+  "seconds": 4.3
+ },
+ {
+  "image": "ui",
+  "mix": true,
+  "lam": 0.2,
+  "bytes": 36559,
+  "psnr": 47.909,
+  "seconds": 4.3
+ },
+ {
+  "image": "ui",
+  "mix": true,
+  "lam": 0.8,
+  "bytes": 44587,
+  "psnr": 51.991,
+  "seconds": 4.3
+ },
+ {
+  "image": "ui",
+  "bd_rate_pct": -2.75
+ }
+]
