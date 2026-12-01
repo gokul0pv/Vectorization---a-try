@@ -1,0 +1,110 @@
+[
+ {
+  "file": "doc.gsq",
+  "entropy_bytes": 739,
+  "ceiling_bytes": 466,
+  "coded_bytes": 880,
+  "binned_adaptive_bytes": 880,
+  "laplace_neighbour_bytes": 860,
+  "laplace_plain_bytes": 869
+ },
+ {
+  "file": "earthrise.gsq",
+  "entropy_bytes": 32293,
+  "ceiling_bytes": 28857,
+  "coded_bytes": 32917,
+  "binned_adaptive_bytes": 32864,
+  "laplace_neighbour_bytes": 32902,
+  "laplace_plain_bytes": 32913
+ },
+ {
+  "file": "ribbons.gsq",
+  "entropy_bytes": 18327,
+  "ceiling_bytes": 15919,
+  "coded_bytes": 18822,
+  "binned_adaptive_bytes": 18822,
+  "laplace_neighbour_bytes": 18670,
+  "laplace_plain_bytes": 18765
+ },
+ {
+  "file": "spheres.gsq",
+  "entropy_bytes": 12586,
+  "ceiling_bytes": 10544,
+  "coded_bytes": 13115,
+  "binned_adaptive_bytes": 13072,
+  "laplace_neighbour_bytes": 13020,
+  "laplace_plain_bytes": 13089
+ },
+ {
+  "file": "kodim01_8000_sq_0.2.gsq",
+  "entropy_bytes": 42064,
+  "ceiling_bytes": 37547,
+  "coded_bytes": 42787,
+  "binned_adaptive_bytes": 42740,
+  "laplace_neighbour_bytes": 42781,
+  "laplace_plain_bytes": 42770
+ },
+ {
+  "file": "kodim02_8000_sq_0.2.gsq",
+  "entropy_bytes": 37613,
+  "ceiling_bytes": 34150,
+  "coded_bytes": 38287,
+  "binned_adaptive_bytes": 38287,
+  "laplace_neighbour_bytes": 38287,
+  "laplace_plain_bytes": 38252
+ },
+ {
+  "file": "kodim03_8000_sq_0.2.gsq",
+  "entropy_bytes": 35266,
+  "ceiling_bytes": 31839,
+  "coded_bytes": 35944,
+  "binned_adaptive_bytes": 35833,
+  "laplace_neighbour_bytes": 35926,
+  "laplace_plain_bytes": 35913
+ },
+ {
+  "file": "kodim04_8000_sq_0.2.gsq",
+  "entropy_bytes": 38831,
+  "ceiling_bytes": 35440,
+  "coded_bytes": 39478,
+  "binned_adaptive_bytes": 39478,
+  "laplace_neighbour_bytes": 39478,
+  "laplace_plain_bytes": 39469
+ },
+ {
+  "file": "kodim05_8000_sq_0.2.gsq",
+  "entropy_bytes": 44812,
+  "ceiling_bytes": 40286,
+  "coded_bytes": 45544,
+  "binned_adaptive_bytes": 45544,
+  "laplace_neighbour_bytes": 45518,
+  "laplace_plain_bytes": 45544
+ },
+ {
+  "file": "kodim06_8000_sq_0.2.gsq",
+  "entropy_bytes": 40871,
+  "ceiling_bytes": 36571,
+  "coded_bytes": 41598,
+  "binned_adaptive_bytes": 41527,
+  "laplace_neighbour_bytes": 41588,
+  "laplace_plain_bytes": 41566
+ },
+ {
+  "file": "ui_1000_sq_0.05_sym.gsq",
+  "entropy_bytes": 1995,
+  "ceiling_bytes": 1311,
+  "coded_bytes": 2233,
+  "binned_adaptive_bytes": 2217,
+  "laplace_neighbour_bytes": 2233,
+  "laplace_plain_bytes": 2217
+ },
+ {
+  "file": "ui_2000_sq_0.05_sym.gsq",
+  "entropy_bytes": 4314,
+  "ceiling_bytes": 3288,
+  "coded_bytes": 4658,
+  "binned_adaptive_bytes": 4636,
+  "laplace_neighbour_bytes": 4649,
+  "laplace_plain_bytes": 4635
+ }
+]
