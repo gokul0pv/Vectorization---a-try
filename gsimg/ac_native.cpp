@@ -1,6 +1,7 @@
 // Native twin of gsimg/ac.py: same adaptive arithmetic coder, bit for bit.
 // Build (GCC, WinLibs):  g++ -O2 -shared -static -o gsimg/ac_native.dll gsimg/ac_native.cpp
 // ac.py loads it through ctypes when present and falls back to Python otherwise.
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <vector>
@@ -298,4 +299,55 @@ __declspec(dllexport) void rc_get2(void* d, int scheme, int64_t* q, int64_t nb, 
         v = (a && p->raw(1)) ? -a : a;
     });
 }
+}
+
+// ---- rate-distortion quantisation for rc_put2 (encoder only) ----------------
+// x: coefficients / step (zigzag order, raster blocks). For each coefficient,
+// in coding order, choose between r = round-to-nearest |x| and r - 1 (toward
+// zero) by distortion (|x| - level)^2 + lam * bits, where bits come from the
+// live adaptive model of its context (plus sign and escape bits). The chosen
+// levels are written to q_out and coded, so the decoder is unchanged.
+namespace {
+inline double sym_bits(const Model& m, int64_t s) {
+    double f = double(m.prefix(s + 1) - m.prefix(s));
+    return -std::log2(f / double(m.total));
+}
+inline double level_bits(const Model& m, int64_t a) {
+    double b = sym_bits(m, a < 15 ? a : 15) + (a ? 1.0 : 0.0);
+    if (a >= 15) {
+        uint64_t x = uint64_t(a - 15) + 1;
+        int n = 0;
+        while ((x >> (n + 1)) != 0) ++n;
+        b += 2 * n + 1;
+    }
+    return b;
+}
+}
+
+extern "C" __declspec(dllexport) void rc_put2_rdo(void* e, int scheme, const double* x, int64_t* q, int64_t nb, int64_t bw,
+                                                  const int32_t* act, const int32_t* band, const int32_t* zz, double lam) {
+    Enc* p = static_cast<Enc*>(e);
+    int64_t k = 0;   // running coefficient index (rc_walk visits blocks and positions in order)
+    rc_walk(scheme, q, nb, bw, act, band, zz, [&](Model& m, int64_t& v) {
+        double ax = std::fabs(x[k]);
+        int64_t r = int64_t(std::floor(ax + 0.5));
+        int64_t best = r;
+        if (r > 0) {
+            double c0 = (ax - double(r)) * (ax - double(r)) + lam * level_bits(m, r);
+            double c1 = (ax - double(r - 1)) * (ax - double(r - 1)) + lam * level_bits(m, r - 1);
+            if (c1 < c0) best = r - 1;
+        }
+        v = x[k] < 0 ? -best : best;
+        ++k;
+        int64_t a = best;
+        p->sym(m, a < 15 ? a : 15);
+        if (a >= 15) {
+            uint64_t xx = uint64_t(a - 15) + 1;
+            int n = 0;
+            while ((xx >> (n + 1)) != 0) ++n;
+            p->raw(0, n);
+            p->raw(xx, n + 1);
+        }
+        if (a) p->raw(v < 0 ? 1 : 0, 1);
+    });
 }

@@ -46,7 +46,11 @@ ZZ = np.argsort((_U + _V).ravel() * 64 + _V.ravel(), kind="stable")
 BAND = np.select([(_U + _V) == 0, (_U + _V) <= 2, (_U + _V) <= 6], [0, 1, 2], 3).ravel()[ZZ].astype(np.int32)
 
 ZZ32 = ZZ.astype(np.int32)
+RDO = 0.06    # lambda (squared quantiser steps per bit) for rate-distortion quantisation; None = dead-zone rounding (exp_gsr2_tune.py: -2 pts vs AVIF)
 if ac.NATIVE:
+    ac._lib.rc_put2_rdo.restype = None
+    ac._lib.rc_put2_rdo.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int64,
+                                    ctypes.c_int64, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_double]
     for _name in ("rc_put2", "rc_get2"):
         _fn = getattr(ac._lib, _name)
         _fn.restype = None
@@ -152,6 +156,13 @@ def encode(img, gsq=b"", step=4.0, chroma=1.15):
     qs = []
     for ch in range(3):
         c = _blocks(res[ch])[:, ZZ]
+        if RDO is not None:   # encoder-only: rate-distortion choice per coefficient (ac_native.cpp rc_put2_rdo)
+            xs = np.ascontiguousarray(c / steps[ch])
+            q = np.zeros(xs.shape, np.int64)
+            ac._lib.rc_put2_rdo(enc.h, SCHEME[MAGIC], xs.ctypes.data, q.ctypes.data, len(q), W // 8, act.ctypes.data,
+                                BAND.ctypes.data, ZZ32.ctypes.data, float(RDO))
+            qs.append(q)
+            continue
         x = np.abs(c) / steps[ch]
         q = np.floor(x + 0.5 - DEADZONE)
         q[(q == 1) & (x < ONE_T[ch > 0] + ONE_BAND * BAND)] = 0   # 0 -> 1 needs more than the rounding point

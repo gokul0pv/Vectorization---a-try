@@ -22,7 +22,7 @@ Every folder has:
 
 ## GSR3 sample (blobs + residual)
 
-[map_gsr2](map_gsr2/): *1936 Survey of India map of Highlands of Tibet and Surrounding Regions* ([Wikimedia Commons](https://commons.wikimedia.org/wiki/File:1936_Survey_of_India_map_of_Highlands_of_Tibet_and_Surrounding_Regions.jpg), public domain), 512×366. A 4,000-blob base (`blob_base.png`) plus the GSR3 residual (`map.gsr3`): **108.3 KB at 38.98 dB**. At the same size AVIF reaches 38.63 dB and JPEG XL 35.59 dB (`avif_same_size.png`, `jxl_same_size.png`). It is the best of the 8 held-out open pictures for GSR3; over all 8 it is on average 23% bigger than AVIF (two smooth pictures cost +49% and +92%) and 1.5% bigger than JPEG XL ([details](../docs/FOLLOWUP.md)).
+[map_gsr2](map_gsr2/): *1936 Survey of India map of Highlands of Tibet and Surrounding Regions* ([Wikimedia Commons](https://commons.wikimedia.org/wiki/File:1936_Survey_of_India_map_of_Highlands_of_Tibet_and_Surrounding_Regions.jpg), public domain), 512×366. A 4,000-blob base (`blob_base.png`) plus the GSR3 residual (`map.gsr3`): **105.9 KB at 38.86 dB**. At the same size AVIF reaches 38.63 dB and JPEG XL 34.96 dB (`avif_same_size.png`, `jxl_same_size.png`). It is the best of the 8 held-out open pictures for GSR3; over all 8 it is on average 23% bigger than AVIF (two smooth pictures cost +49% and +92%) and 1.5% bigger than JPEG XL ([details](../docs/FOLLOWUP.md)).
 
 Open it with `gsq_view.exe samples/map_gsr2/map.gsr3 out.png` (C++ viewer).
 

@@ -39,6 +39,9 @@ def adaptive(sym, ctx, alpha):
     return total
 
 
+BASEQ = None   # per (nb, 64) zigzag: |base DCT coefficient| / step, set per channel in main
+
+
 def bits(q, act, bw, scheme):
     """q (nb, 64) zigzag order, raster blocks."""
     nb = len(q)
@@ -68,6 +71,15 @@ def bits(q, act, bw, scheme):
             t = intra + left + up
             ib = np.select([t == 0, t == 1, t == 2, t == 3, t <= 5, t <= 8], [0, 1, 2, 3, 4, 5], 6)
             ctx = (band * 6 + a) * 7 + ib
+        elif scheme in ("joint-base", "joint-base4"):
+            t = intra + left + up
+            ib = np.select([t == 0, t == 1, t == 2, t == 3, t <= 5, t <= 8], [0, 1, 2, 3, 4, 5], 6)
+            if scheme == "joint-base":
+                bb = np.select([BASEQ < 0.5, BASEQ < 2], [0, 1], 2)
+                ctx = ((band * 6 + a) * 7 + ib) * 3 + bb
+            else:
+                bb = np.select([BASEQ < 0.25, BASEQ < 1, BASEQ < 4], [0, 1, 2], 3)
+                ctx = ((band * 6 + a) * 7 + ib) * 4 + bb
         elif scheme == "joint-band6":
             t = intra + left + up
             ib = np.select([t == 0, t == 1, t == 2, t == 3, t <= 5, t <= 8], [0, 1, 2, 3, 4, 5], 6)
@@ -93,7 +105,7 @@ def bits(q, act, bw, scheme):
 
 
 def main():
-    schemes = ("current", "intra-nz", "intra-fine", "joint", "joint-band6")
+    schemes = ("current", "joint", "joint-base", "joint-base4")
     tot = {s: 0.0 for s in schemes}
     for name in NAMES:
         img = np.asarray(Image.open(ROOT / "kodak" / f"{name}.png").convert("RGB"))
@@ -107,7 +119,10 @@ def main():
         row = {s: 0.0 for s in schemes}
         for step in STEPS:
             steps = resid._steps(step, 1.15)
+            bres = resid._ycc(base.astype(np.float64) - 128.0)
             for ch in range(3):
+                global BASEQ
+                BASEQ = np.abs(resid._blocks(bres[ch])[:, resid.ZZ]) / steps[ch]
                 c = resid._blocks(res[ch])[:, resid.ZZ]
                 q = (np.sign(c) * np.floor(np.abs(c) / steps[ch] + 0.5 - resid.DEADZONE)).astype(np.int64)
                 for s in schemes:

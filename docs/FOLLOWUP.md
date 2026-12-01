@@ -273,3 +273,23 @@ Also tried: residual colour at half resolution (4:2:0, `exp_chroma420.py`): +14.
 **The 8 held-out open pictures** (`results/gsr2_open.json`): mean +23.1% against AVIF and +1.5% against JPEG XL. Smaller than JPEG XL on five (tiles −28.4%, 1936 map −20.8%, 1794 map −12.6%, photograph −10.9%, Mars −1.3%), smaller than AVIF on the 1936 map (−1.2%). The smooth Moon picture (+92% / +83%) and a poster (+49% / +3%) remain far behind.
 
 The public-domain map sample is now `samples/map_gsr2/map.gsr3`: 108.3 KB at 38.98 dB (AVIF 38.63 dB, JPEG XL 35.59 dB at the same size).
+
+## Rate–distortion quantisation, and what did not help
+
+Tuning set (6 Kodak pictures, real files, best base per rate, BD-rate against AVIF):
+
+| Change | vs AVIF | vs JPEG XL |
+|---|---|---|
+| GSR3 | +8.6% | −12.9% |
+| + rate–distortion quantisation, λ 0.06 (`rc_put2_rdo`) | **+6.6%** | **−15.0%** |
+
+λ 0.035–0.08 all helped; 0.12 and above hurt (+11.5% to +43.5%). The encoder rounds each coefficient to nearest and keeps one step toward zero when distortion + λ·bits is lower, with bits from the live adaptive model of its context. The decoder is unchanged.
+
+Not kept (`exp_ctx2.py`, `exp_gsr2_tune.py`):
+- the base's own DCT coefficient at the same position as an extra context: −3.8% bits against −4.1% without it (more contexts, no information)
+- faster or slower model adaptation (count increment 8–64 instead of 24): within ±0.2%
+- dead zone 0.0–0.12 and chroma step 1.0–1.3 re-tuned under GSR3: within noise of 0.08 / 1.15
+
+**All 24 Kodak pictures, real files** (`exp_gsr2.py`): **−11.7% against JPEG XL** (smaller on all 24) and **+2.1% against AVIF**, smaller than AVIF on 9: kodim23 −9.2%, kodim18 −5.3%, kodim21 −5.1%, kodim13 −3.7%, kodim17 −3.7%, kodim11 −0.3%, kodim14 −0.3%, kodim22 −0.2%, kodim16 −0.0%.
+
+The map sample is re-encoded: 105.9 KB at 38.86 dB (AVIF 38.63 dB, JPEG XL 34.96 dB at the same size). The open-picture means above were measured before rate–distortion quantisation.

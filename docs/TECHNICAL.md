@@ -127,3 +127,5 @@ Training charges each coded value with a mixture of two Laplace distributions pe
 | Codebook index hopping, two-stage codebooks, neighbour prediction | No gain. Dropped. |
 
 GSR3 (the default) differs from GSR2 only in the coefficient contexts: band × activity × a 7-bucket sum of the magnitudes of the already coded neighbours (u−1,v), (u,v−1), (u−1,v−1) and of the same coefficient in the left and upper blocks. Both versions decode in Python and C++.
+
+The GSR3 encoder chooses each coefficient's level by rate–distortion (`resid.RDO = 0.06`, in squared steps per bit; `rc_put2_rdo` in `gsimg/ac_native.cpp`): round to nearest, or one step toward zero when that saves more bits than it costs in distortion, using the live context models. The decoder is unchanged.
