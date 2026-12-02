@@ -39,17 +39,19 @@ def _load(name):
     return _cache[name]
 
 
-def score(names=NAMES, steps=STEPS, verify=False, **opts):
-    """Mean BD-rate vs AVIF and JPEG XL with resid options set from opts."""
-    old = {k: getattr(resid, k) for k in opts}
+def score(names=NAMES, steps=STEPS, verify=False, bases=(0, 1, 2), mod=None, **opts):
+    """Mean BD-rate vs AVIF and JPEG XL with resid options set from opts
+    (or options of module mod, e.g. gsimg.tree). bases: indices into BASES."""
+    mod = mod or resid
+    old = {k: getattr(mod, k) for k in opts}
     for k, v in opts.items():
-        setattr(resid, k, v)
+        setattr(mod, k, v)
     try:
         ra, rj = [], []
         for name in names:
             img, gs, cc = _load(name)
             pts = []
-            for g in gs:
+            for g in [gs[i] for i in bases]:
                 for s in steps:
                     buf, rec = resid.encode(img, g, s)
                     if verify:
@@ -61,7 +63,7 @@ def score(names=NAMES, steps=STEPS, verify=False, **opts):
         return float(np.mean(ra)), float(np.mean(rj))
     finally:
         for k, v in old.items():
-            setattr(resid, k, v)
+            setattr(mod, k, v)
 
 
 if __name__ == "__main__":

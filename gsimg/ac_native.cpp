@@ -4,6 +4,8 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <algorithm>
+#include <array>
 #include <vector>
 
 namespace {
@@ -375,4 +377,190 @@ extern "C" __declspec(dllexport) void rc_put2_rdo(void* e, int scheme, const dou
         }
         if (a) p->raw(v < 0 ? 1 : 0, 1);
     });
+}
+
+// ---- GSR5 / GSR6: 8x8, 16x16 and 32x32 transforms (quadtree per 32x32 area) ----
+// sizes: leaf size (8, 16 or 32) of every 8x8 cell, bh x bw cells, a valid
+// quadtree on each 32x32 area. Leaves are coded area by area (raster) and in
+// Z order inside an area; q holds each leaf's n*n coefficients in its zigzag
+// order (key (u+v)*n*n + v), in that order. Contexts: size x band x activity
+// (max of the leaf's cells) x bucket7(in-block neighbours + the same
+// coefficient of the left/upper leaf when it has the same size). GSR6: the DC
+// level is predicted (MED) from the left, upper and upper-left cells' DC in
+// 32x32 units (level * 32 / n) and coded as the difference.
+namespace {
+struct Rc5Size {
+    int n;
+    std::vector<int> band;
+    std::vector<std::array<int, 3>> nb;
+    explicit Rc5Size(int n_) : n(n_), band(size_t(n_ * n_)), nb(size_t(n_ * n_)) {
+        std::vector<int> zz(size_t(n * n));
+        for (int i = 0; i < n * n; ++i) zz[size_t(i)] = i;
+        std::stable_sort(zz.begin(), zz.end(), [&](int a, int b) {
+            return ((a % n + a / n) * n * n + a / n) < ((b % n + b / n) * n * n + b / n);
+        });
+        std::vector<int> pos(size_t(n * n));
+        for (int k = 0; k < n * n; ++k) pos[size_t(zz[size_t(k)])] = k;
+        for (int k = 0; k < n * n; ++k) {
+            int u = zz[size_t(k)] % n, v = zz[size_t(k)] / n, s = (u + v) * 8;
+            band[size_t(k)] = s == 0 ? 0 : s <= 2 * n ? 1 : s <= 6 * n ? 2 : 3;
+            const int d[3][2] = {{1, 0}, {0, 1}, {1, 1}};
+            for (int j = 0; j < 3; ++j)
+                nb[size_t(k)][size_t(j)] = (u - d[j][0] >= 0 && v - d[j][1] >= 0) ? pos[size_t((v - d[j][1]) * n + u - d[j][0])] : -1;
+        }
+    }
+};
+const Rc5Size& rc5_size(int i) {
+    static const Rc5Size s8(8), s16(16), s32(32);
+    return i == 0 ? s8 : i == 1 ? s16 : s32;
+}
+inline int64_t rdiv(int64_t a, int64_t d) { return a >= 0 ? (a + d / 2) / d : -((-a + d / 2) / d); }
+
+template <class Code>
+void rc5_walk(int dcpred, int64_t* q, const int32_t* sizes, int64_t bh, int64_t bw, const int32_t* act, Code code) {
+    std::vector<Model> m;
+    m.reserve(3 * 4 * 6 * 7);
+    for (int i = 0; i < 3 * 4 * 6 * 7; ++i) m.emplace_back(RC_ALPHA);
+    const size_t nc = size_t(bh * bw);
+    std::vector<int64_t> start(nc, 0), map32(nc, 0), dres(nc, 0);
+    int64_t pos = 0;
+    auto leaf = [&](int64_t cy, int64_t cx, int n) {
+        const int si = n == 8 ? 0 : n == 16 ? 1 : 2;
+        const Rc5Size& T = rc5_size(si);
+        const int64_t c = n / 8, cell = cy * bw + cx;
+        int a = 0;
+        for (int64_t y = 0; y < c; ++y)
+            for (int64_t x = 0; x < c; ++x) a = std::max(a, int(act[(cy + y) * bw + cx + x]));
+        const bool hl = cx > 0, hu = cy > 0;
+        const bool sl = hl && sizes[cell - 1] == n, su = hu && sizes[cell - bw] == n;
+        int64_t* blk = q + pos;
+        const int64_t* lq = sl ? q + start[size_t(cell - 1)] : nullptr;
+        const int64_t* uq = su ? q + start[size_t(cell - bw)] : nullptr;
+        for (int k = 0; k < n * n; ++k) {
+            if (dcpred && k == 0) {
+                int64_t p32 = hl && hu ? med(map32[size_t(cell - 1)], map32[size_t(cell - bw)], map32[size_t(cell - bw - 1)])
+                            : hl ? map32[size_t(cell - 1)] : hu ? map32[size_t(cell - bw)] : 0;
+                int64_t pred = rdiv(p32, 32 / n);
+                int64_t s = (hl ? iabs(dres[size_t(cell - 1)]) : 0) + (hu ? iabs(dres[size_t(cell - bw)]) : 0);
+                int64_t d = blk[0] - pred;
+                code(m[size_t(((si * 4 + T.band[0]) * 6 + a) * 7 + bucket7(s))], d, pred);
+                blk[0] = d + pred;
+                for (int64_t y = 0; y < c; ++y)
+                    for (int64_t x = 0; x < c; ++x) {
+                        dres[size_t(cell + y * bw + x)] = d;
+                        map32[size_t(cell + y * bw + x)] = blk[0] * (32 / n);
+                    }
+                continue;
+            }
+            int64_t s = (lq ? iabs(lq[k]) : 0) + (uq ? iabs(uq[k]) : 0);
+            for (int j = 0; j < 3; ++j)
+                if (T.nb[size_t(k)][size_t(j)] >= 0) s += iabs(blk[T.nb[size_t(k)][size_t(j)]]);
+            code(m[size_t(((si * 4 + T.band[size_t(k)]) * 6 + a) * 7 + bucket7(s))], blk[k], int64_t(0));
+        }
+        for (int64_t y = 0; y < c; ++y)
+            for (int64_t x = 0; x < c; ++x) start[size_t(cell + y * bw + x)] = pos;
+        pos += int64_t(n) * n;
+    };
+    for (int64_t ay = 0; ay < bh; ay += 4)
+        for (int64_t ax = 0; ax < bw; ax += 4) {
+            if (sizes[ay * bw + ax] == 32) { leaf(ay, ax, 32); continue; }
+            for (int qd = 0; qd < 4; ++qd) {
+                int64_t y = ay + (qd / 2) * 2, x = ax + (qd % 2) * 2;
+                if (sizes[y * bw + x] == 16) { leaf(y, x, 16); continue; }
+                for (int e = 0; e < 4; ++e) leaf(y + e / 2, x + e % 2, 8);
+            }
+        }
+}
+
+// The partition: per area "split 32" and per quadrant "split 16", binary
+// models by how many of the left/upper neighbours are split at that level.
+template <class Bit>
+void rc5_part_walk(int32_t* sizes, int64_t bh, int64_t bw, bool decode, Bit bit) {
+    std::vector<Model> m;
+    for (int i = 0; i < 6; ++i) m.emplace_back(2);
+    for (int64_t ay = 0; ay < bh; ay += 4)
+        for (int64_t ax = 0; ax < bw; ax += 4) {
+            int64_t cell = ay * bw + ax;
+            int ctx = (ax > 0 && sizes[cell - 1] != 32) + (ay > 0 && sizes[cell - bw] != 32);
+            int64_t b = sizes[cell] != 32;
+            bit(m[size_t(ctx)], b);
+            if (!b) {
+                if (decode)
+                    for (int64_t y = 0; y < 4; ++y)
+                        for (int64_t x = 0; x < 4; ++x) sizes[cell + y * bw + x] = 32;
+                continue;
+            }
+            for (int qd = 0; qd < 4; ++qd) {
+                int64_t y = ay + (qd / 2) * 2, x = ax + (qd % 2) * 2, c = y * bw + x;
+                int ctx2 = 3 + (x > 0 && sizes[c - 1] == 8) + (y > 0 && sizes[c - bw] == 8);
+                int64_t b2 = sizes[c] == 8;
+                bit(m[size_t(ctx2)], b2);
+                if (decode)
+                    for (int64_t yy = 0; yy < 2; ++yy)
+                        for (int64_t xx = 0; xx < 2; ++xx) sizes[c + yy * bw + xx] = b2 ? 8 : 16;
+            }
+        }
+}
+
+inline void put_level(Enc* p, Model& m, int64_t v) {
+    int64_t a = iabs(v);
+    p->sym(m, a < 15 ? a : 15);
+    if (a >= 15) {
+        uint64_t x = uint64_t(a - 15) + 1;
+        int n = 0;
+        while ((x >> (n + 1)) != 0) ++n;
+        p->raw(0, n);
+        p->raw(x, n + 1);
+    }
+    if (a) p->raw(v < 0 ? 1 : 0, 1);
+}
+}
+
+extern "C" {
+__declspec(dllexport) void rc5_part_put(void* e, const int32_t* sizes, int64_t bh, int64_t bw) {
+    Enc* p = static_cast<Enc*>(e);
+    rc5_part_walk(const_cast<int32_t*>(sizes), bh, bw, false, [p](Model& m, int64_t& b) { p->sym(m, b); });
+}
+__declspec(dllexport) void rc5_part_get(void* d, int32_t* sizes, int64_t bh, int64_t bw) {
+    Dec* p = static_cast<Dec*>(d);
+    std::memset(sizes, 0, size_t(bh * bw) * sizeof(int32_t));
+    rc5_part_walk(sizes, bh, bw, true, [p](Model& m, int64_t& b) { b = p->sym(m); });
+}
+__declspec(dllexport) void rc5_put(void* e, int dcpred, const int64_t* q, const int32_t* sizes, int64_t bh, int64_t bw,
+                                   const int32_t* act) {
+    Enc* p = static_cast<Enc*>(e);
+    rc5_walk(dcpred, const_cast<int64_t*>(q), sizes, bh, bw, act, [p](Model& m, int64_t& v, int64_t) { put_level(p, m, v); });
+}
+__declspec(dllexport) void rc5_get(void* d, int dcpred, int64_t* q, const int32_t* sizes, int64_t bh, int64_t bw,
+                                   const int32_t* act) {
+    Dec* p = static_cast<Dec*>(d);
+    std::memset(q, 0, size_t(bh * bw) * 64 * sizeof(int64_t));
+    rc5_walk(dcpred, q, sizes, bh, bw, act, [p](Model& m, int64_t& v, int64_t) {
+        int64_t a = p->sym(m);
+        if (a == 15) {
+            int n = 0;
+            while (p->raw(1) == 0) ++n;
+            uint64_t x = (1ull << n) | (n ? p->raw(n) : 0);
+            a = 15 + int64_t(x) - 1;
+        }
+        v = (a && p->raw(1)) ? -a : a;
+    });
+}
+__declspec(dllexport) void rc5_put_rdo(void* e, int dcpred, const double* x, int64_t* q, const int32_t* sizes, int64_t bh,
+                                       int64_t bw, const int32_t* act, double lam) {
+    Enc* p = static_cast<Enc*>(e);
+    int64_t k = 0;
+    rc5_walk(dcpred, q, sizes, bh, bw, act, [&](Model& m, int64_t& v, int64_t off) {
+        double xv = x[k++] - double(off);
+        double ax = std::fabs(xv);
+        int64_t r = int64_t(std::floor(ax + 0.5)), best = r;
+        if (r > 0) {
+            double c0 = (ax - double(r)) * (ax - double(r)) + lam * level_bits(m, r);
+            double c1 = (ax - double(r - 1)) * (ax - double(r - 1)) + lam * level_bits(m, r - 1);
+            if (c1 < c0) best = r - 1;
+        }
+        v = xv < 0 ? -best : best;
+        put_level(p, m, v);
+    });
+}
 }

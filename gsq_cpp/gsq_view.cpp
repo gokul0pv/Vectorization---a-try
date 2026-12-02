@@ -1,6 +1,6 @@
 // gsq_view (C++): open a .gsq blob image, render at any scale, save PNG.
 //   gsq_view IN.gsq OUT.png [--scale S] [--csv BLOBS.csv]
-//   gsq_view IN.gsr OUT.png            (GSR2/GSR3/GSR4: blobs + residual, 1x only)
+//   gsq_view IN.gsr OUT.png            (GSR2..GSR6: blobs + residual, 1x only)
 // Build: g++ -O3 -march=native -std=c++17 gsq_view.cpp -o gsq_view.exe -static
 #include <chrono>
 #include <cstdio>
@@ -91,7 +91,8 @@ int main(int argc, char** argv) {
     std::ifstream in(argv[1], std::ios::binary);
     std::vector<uint8_t> buf((std::istreambuf_iterator<char>(in)), {});
     if (buf.size() >= 4 && (std::memcmp(buf.data(), "GSR2", 4) == 0 || std::memcmp(buf.data(), "GSR3", 4) == 0 ||
-                            std::memcmp(buf.data(), "GSR4", 4) == 0)) {
+                            std::memcmp(buf.data(), "GSR4", 4) == 0 || std::memcmp(buf.data(), "GSR5", 4) == 0 ||
+                            std::memcmp(buf.data(), "GSR6", 4) == 0)) {
         int w, h;
         std::vector<uint8_t> px;
         try { px = gsr::decode(buf, &w, &h); } catch (const std::exception& e) { std::cerr << e.what() << "\n"; return 1; }

@@ -3,9 +3,11 @@ of a 1,600-blob base: per 16x16 area, the encoder picks four 8x8 DCTs or one
 16x16 DCT by size + distortion (J = SSE + lam * bits, lam = 0.25 * step^2),
 with ideal adaptive code lengths (contexts: band, nonzeros so far, left and
 upper neighbour, one flag per area). Compared with 8x8 only, by BD-rate on
-the same 6 pictures as exp_gsr2_tune.py.
-usage: python exp_blocksize.py"""
+the same 6 pictures as exp_gsr2_tune.py. --nobase: no blob base (GSR4's
+photo path) with MED DC prediction on each grid, plus the Moon picture.
+usage: python exp_blocksize.py [--nobase]"""
 import math
+import sys
 
 import numpy as np
 from PIL import Image
@@ -62,10 +64,33 @@ def per_symbol_bits(sym, ctx, alpha=16):
     return out
 
 
+def med_dc(q, bw):
+    """DC levels -> differences from the MED prediction (GSR4)."""
+    dc = q[:, 0].reshape(-1, bw)
+    L = np.zeros_like(dc)
+    U = np.zeros_like(dc)
+    UL = np.zeros_like(dc)
+    L[:, 1:], U[1:], UL[1:, 1:] = dc[:, :-1], dc[:-1], dc[:-1, :-1]
+    lo, hi = np.minimum(L, U), np.maximum(L, U)
+    p = np.where(UL >= hi, lo, np.where(UL <= lo, hi, L + U - UL))
+    p[0, 1:] = dc[0, :-1]
+    p[1:, 0] = dc[:-1, 0]
+    p[0, 0] = 0
+    q = q.copy()
+    q[:, 0] = (dc - p).ravel()
+    return q
+
+
+DCPRED = False
+BIG32 = False   # --32: also 32x32 per 32x32 area
+
+
 def coef_bits(q, n, bw):
     """q (nb, n*n) zigzag order, raster blocks; bits per block (ideal)."""
     zz, band = zz_band(n)
     nb = len(q)
+    if DCPRED:
+        q = med_dc(q, bw)
     m = np.abs(q)
     nzb = np.minimum(np.cumsum(m != 0, 1) - (m != 0), 2)
     left = np.zeros_like(m)
@@ -115,21 +140,48 @@ def run(ref, base, base_bytes, adaptive):
             e16 = ((res[ch] - r16) ** 2).reshape(H // 16, 16, W // 16, 16).sum((1, 3)).ravel()
             lam = 0.25 * s * s
             use16 = e16 + lam * b16 < e8 + lam * a8
-            bits += np.where(use16, b16, a8).sum() + len(use16)          # + 1 bit per area flag
-            m = np.repeat(np.repeat(use16.reshape(H // 16, W // 16), 16, 0), 16, 1)
-            rec[ch] = np.where(m, r16, r8)
+            if not BIG32:
+                bits += np.where(use16, b16, a8).sum() + len(use16)          # + 1 bit per area flag
+                m = np.repeat(np.repeat(use16.reshape(H // 16, W // 16), 16, 0), 16, 1)
+                rec[ch] = np.where(m, r16, r8)
+                continue
+            # three levels per 32x32 area: one 32x32, or per 16x16 quadrant the choice above
+            j16 = np.where(use16, e16 + lam * b16, e8 + lam * a8) + lam
+            m16 = np.repeat(np.repeat(use16.reshape(H // 16, W // 16), 16, 0), 16, 1)
+            r816 = np.where(m16, r16, r8)
+            b816 = np.where(use16, b16, a8) + 1
+            zz32, _ = zz_band(32)
+            c32 = blocks(res[ch], 32)
+            q32 = quant(c32, s)
+            b32 = coef_bits(q32[:, zz32], 32, W // 32)
+            r32 = unblocks(q32 * s, 32, H, W)
+            e32 = ((res[ch] - r32) ** 2).reshape(H // 32, 32, W // 32, 32).sum((1, 3)).ravel()
+            q4 = lambda v: v.reshape(H // 32, 2, W // 32, 2).sum((1, 3)).ravel()
+            use32 = e32 + lam * b32 < q4(j16)
+            bits += np.where(use32, b32, q4(b816)).sum() + len(use32)
+            m = np.repeat(np.repeat(use32.reshape(H // 32, W // 32), 32, 0), 32, 1)
+            rec[ch] = np.where(m, r32, r816)
         out = np.clip(np.rint(base + resid._rgb(rec)), 0, 255)
         pts.append((base_bytes + bits / 8 + 40, 10 * math.log10(255 ** 2 / ((out - ref) ** 2).mean())))
     return pts
 
 
 def main():
+    global DCPRED, BIG32
+    nobase = "--nobase" in sys.argv
+    BIG32 = "--32" in sys.argv
+    DCPRED = nobase
     gains = []
-    for name in NAMES:
-        ref = np.asarray(Image.open(ROOT / "kodak" / f"{name}.png").convert("RGB")).astype(np.float64)
-        g = (OUT / f"{name}_1600_research.gsq").read_bytes()
-        g = sq.compact_headers(g) if g[:4] == sq.MAGIC else g
-        base = resid.render_base(g).astype(np.float64)
+    for name in NAMES + (("nasa_19",) if nobase else ()):
+        path = ROOT / "kodak" / f"{name}.png" if name.startswith("kodim") else OUT / f"{name}_orig.png"
+        ref = resid._pad(np.asarray(Image.open(path).convert("RGB")))
+        ref = ref[:ref.shape[0] // 32 * 32, :ref.shape[1] // 32 * 32] if BIG32 else ref[:ref.shape[0] // 16 * 16, :ref.shape[1] // 16 * 16].astype(np.float64)
+        if nobase:
+            g, base = b"", np.full_like(ref, 128.0)
+        else:
+            g = (OUT / f"{name}_1600_research.gsq").read_bytes()
+            g = sq.compact_headers(g) if g[:4] == sq.MAGIC else g
+            base = resid.render_base(g).astype(np.float64)
         a = envelope(run(ref, base, len(g), False))
         b = envelope(run(ref, base, len(g), True))
         gains.append(bd_rate(a, b))

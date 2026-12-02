@@ -1,4 +1,4 @@
-"""GSR2/3/4 round trip: the Python decoder must give exactly the encoder's
+"""GSR3..GSR6 round trip: the Python decoder must give exactly the encoder's
 picture, and the C++ viewer (gsq_cpp/gsq_view.exe) at most 2 levels off on a
 handful of pixels (floating-point rounding in the inverse DCT / deblocking).
 Uses the committed samples (any size; padded to 8x8 blocks) as bases. usage: python test_gsr2.py"""
@@ -16,8 +16,9 @@ worst = 0
 for d in ("ribbons", "spheres", "earthrise"):
     img = np.asarray(Image.open(ROOT / "samples" / d / "original.png").convert("RGB"))
     g = (ROOT / "samples" / d / f"{d}.gsq").read_bytes()
-    for base in (b"", g):
-        for step in (2.4, 8.0, 30.0):
+    for base, step, tr in [(b, s, t) for t in (False, True) for b in (b"", g) for s in (2.4, 8.0, 30.0)]:
+        if True:
+            resid.TREE = tr   # False: GSR3/GSR4 (8x8), True: GSR5/GSR6 (8/16/32)
             buf, rec = resid.encode(img, base, step)
             py = resid.decode(buf)
             assert np.array_equal(py, rec), (d, step)
@@ -30,4 +31,4 @@ for d in ("ribbons", "spheres", "earthrise"):
             worst = max(worst, diff)
             assert diff <= 2 and (cpp != py).any(2).sum() < 64, (d, step, diff)
             print(f"{d:9} base={'yes' if base else 'no ':3} step {step:4}: {buf[:4].decode()} {len(buf):6d} B, Python exact, C++ max diff {diff}")
-print("GSR2 ok, worst C++ difference", worst)
+print("GSR ok, worst C++ difference", worst)

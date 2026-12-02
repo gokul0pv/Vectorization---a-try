@@ -329,3 +329,56 @@ Two things to read from this:
 Also tried and not kept:
 - intra prediction of the residual or the pixels from decoded neighbours (`exp_intra.py`, closed loop, 7 modes): −0.2% with all modes, −1.0% with pixel DC/vertical/horizontal only; the mode signalling eats the rest. The blob base was already the predictor.
 - chroma from luma on the residual: a per-block factor chosen with the answer known cuts chroma energy by only 10–15%, less than the factor costs to send; the same factor taken from the base makes chroma 1.4–5× worse.
+
+## GSR5 / GSR6: 8×8, 16×16 and 32×32 transforms
+
+With no blob base, smooth areas go straight to the DCT, and an 8×8 grid spends many bytes on them. `exp_blocksize.py --nobase [--32]` estimated the gain of larger transforms (ideal code lengths, DC prediction on each grid): 8×8 or 16×16 per area −4.7% on the 6 tuning pictures (Moon −17%); adding 32×32 −6.1% (Moon −25%).
+
+GSR5 / GSR6 (`gsimg/tree.py`, `rc5_*` in `gsimg/ac_native.cpp`, `gsq_cpp/gsr.hpp`):
+
+- the picture is padded to whole 32×32 areas; each area is one 32×32 block, or four 16×16 quadrants, each of which may split into four 8×8 blocks; one partition for Y, Co and Cg
+- the partition is coded first: one binary flag per area and per split quadrant, with a context from the left and upper neighbours at that level
+- coefficients use the GSR3 contexts, with separate models per block size; a left or upper block counts as a neighbour only when it has the same size
+- GSR6 predicts the DC level (MED) across sizes in 32×32 units (level × 32 / n); GSR5 does not; the encoder writes both and keeps the smaller
+- rate–distortion quantisation as in GSR3; deblocking only on edges between blocks, not inside a 16×16 or 32×32 block
+- the encoder chooses the partition by SSE + λ · step² · estimated bits summed over the three channels. The bit estimate overstates the cost of large blocks: λ 0.015–0.06 is best, 0.25 costs 1.3 points, and 0 (distortion only) is 0.6 points worse than 0.03
+
+Tuning set (6 Kodak pictures, no base, BD-rate):
+
+| | vs AVIF | vs JPEG XL |
+|---|---|---|
+| GSR4, 8×8 only | +0.0% | −20.8% |
+| GSR5/6, λ 0.25 | −4.0% | −23.6% |
+| GSR5/6, λ 0.03 | **−5.3%** | **−24.5%** |
+| same, no deblocking | −2.6% | −22.5% |
+| same, deblocking 1.5 / 0.75 / 0.35 | −5.0% | −24.3% |
+
+**All 24 Kodak pictures, real files** (`exp_gsr2.py`):
+
+| Curve | vs AVIF | vs JPEG XL |
+|---|---|---|
+| no base | **−9.3%** (smaller on 24/24) | **−22.0%** (24/24) |
+| 1,600-blob base | −0.4% (15/24) | −13.1% (24/24) |
+| 8,000-blob base | +11.8% (3/24) | +3.1% (9/24) |
+| best base per rate | −7.1% (23/24) | −19.6% (24/24) |
+
+No base, best: kodim23 −19.7%, kodim16 −15.6%, kodim09 −14.5%; closest: kodim08 −0.9%, kodim20 −2.9%.
+
+**The 8 held-out open pictures** (`exp_gsr_open.py`): no base −5.0% against AVIF (smaller on 5) and −21.7% against JPEG XL (8/8). The Moon is now −35.7% against AVIF (it was +92% this morning); the poster (`commons_14`) is still +36%.
+
+### How strong is the AVIF we compare with?
+
+Every AVIF number in this project uses Pillow 13 / libavif 1.4.2 at its default encoder speed (6). `exp_avif_speed.py` re-encodes the 6 tuning pictures at speed 2:
+
+| | BD-rate |
+|---|---|
+| AVIF speed 2 vs speed 6 | −10.7% |
+| GSR6 (no base) vs AVIF speed 6 | −3.0% |
+| GSR6 (no base) vs AVIF speed 2 | **+6.9%** (about level on kodim09, 13, 23; +11 to +16% on kodim02, 05, 20) |
+
+(This script uses a coarser AVIF quality grid than `bench.py`, so its speed-6 figure differs from the table above.) So GSR6 beats AVIF at default settings but is still about 7% behind a slow AVIF encode. JPEG XL is likewise at its default effort (7).
+
+GSR5/6 encode a Kodak picture in about 1.7 s (the partition estimate is in numpy); decoding in C++ is exact against Python on every test file.
+
+Also measured and not kept (estimates):
+- activity from the left/upper blocks' decoded coefficients instead of the base (no-base pictures all fall into one activity bucket): −1.5% bits (`exp_ctx3.py`, on 8×8 GSR4); the luma block's activity for chroma: −0.3%. Not yet tried on GSR5/6.
