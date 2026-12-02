@@ -1,6 +1,6 @@
-"""GSR3 / GSR2: blob picture + a residual coded with the blob picture as side information.
+"""GSR4 / GSR3 / GSR2: blob picture + a residual coded with the blob picture as side information.
 
-File:  b"GSR3" (or b"GSR2") | uint16 H, W | float32 step, chroma | 5 x uint32 activity edges |
+File:  b"GSR3" (or b"GSR4", b"GSR2") | uint16 H, W | float32 step, chroma | 5 x uint32 activity edges |
        uint32 base length | base (.gsq, any GSQ version) | arithmetic-coded residual
 The base may be empty (length 0): then the residual is coded on mid-grey.
 
@@ -12,7 +12,11 @@ absolute differences of the base's luma r+2g+b inside each 8x8 block, 6
 buckets, so every decoder gets the same buckets) and, in GSR3, the summed
 magnitude of the already coded neighbours (u-1,v), (u,v-1), (u-1,v-1) in the
 block and of the same coefficient in the left/upper blocks (7 buckets; -4%
-bits against GSR2, which used nonzeros so far and the neighbour blocks). A light
+bits against GSR2, which used nonzeros so far and the neighbour blocks). GSR4
+is GSR3 with each block's quantised DC predicted from the left/upper/upper-left
+DC levels (MED); the encoder writes both and keeps the smaller. It wins when
+there is no base or the base is poor (smooth pictures), and loses with a good
+base, whose residual DC is not smooth. A light
 deblocking filter (DEBLOCK) smooths the residual across block edges.
 Any size: the picture and the base are padded to whole 8x8 blocks by
 repeating their edge pixels, and the decoder crops back to H x W.
@@ -29,8 +33,9 @@ from PIL import Image
 
 from . import ac
 
-MAGIC = b"GSR3"
-SCHEME = {b"GSR2": 0, b"GSR3": 1}
+MAGIC = b"GSR3"   # GSR4 (DC prediction) is chosen per file when it is smaller; see encode()
+SCHEME = {b"GSR2": 0, b"GSR3": 1, b"GSR4": 2}
+DCPRED = True     # also try GSR4 and keep the smaller file
 HEAD = struct.Struct("<4sHHff5II")
 DEADZONE = 0.08
 ONE_T = (0.58, 0.58)   # threshold (luma, chroma) for coding a coefficient as +-1, in steps
@@ -152,27 +157,36 @@ def encode(img, gsq=b"", step=4.0, chroma=1.15):
     act = np.searchsorted(edges, e).astype(np.int32)
     res = _ycc(img.astype(np.float64) - base)
     steps = _steps(step, chroma)
+    coefs = [_blocks(res[ch])[:, ZZ] for ch in range(3)]
+    best = None
+    for magic in ((MAGIC, b"GSR4") if DCPRED and MAGIC == b"GSR3" else (MAGIC,)):
+        data, qs = _code(coefs, steps, SCHEME[magic], W // 8, act)
+        if best is None or len(data) < len(best[1]):
+            best = (magic, data, qs)
+    magic, data, qs = best
+    head = HEAD.pack(magic, H0, W0, np.float32(step), np.float32(chroma), *edges.tolist(), len(gsq))
+    return head + gsq + data, _reconstruct(base, qs, steps, H, W)[:H0, :W0]
+
+
+def _code(coefs, steps, scheme, bw, act):
     enc = ac.Encoder()
     qs = []
-    for ch in range(3):
-        c = _blocks(res[ch])[:, ZZ]
+    for ch, c in enumerate(coefs):
         if RDO is not None:   # encoder-only: rate-distortion choice per coefficient (ac_native.cpp rc_put2_rdo)
             xs = np.ascontiguousarray(c / steps[ch])
             q = np.zeros(xs.shape, np.int64)
-            ac._lib.rc_put2_rdo(enc.h, SCHEME[MAGIC], xs.ctypes.data, q.ctypes.data, len(q), W // 8, act.ctypes.data,
+            ac._lib.rc_put2_rdo(enc.h, scheme, xs.ctypes.data, q.ctypes.data, len(q), bw, act.ctypes.data,
                                 BAND.ctypes.data, ZZ32.ctypes.data, float(RDO))
             qs.append(q)
             continue
         x = np.abs(c) / steps[ch]
         q = np.floor(x + 0.5 - DEADZONE)
         q[(q == 1) & (x < ONE_T[ch > 0] + ONE_BAND * BAND)] = 0   # 0 -> 1 needs more than the rounding point
-        q = (np.sign(c) * q).astype(np.int64)
-        q = np.ascontiguousarray(q)
-        ac._lib.rc_put2(enc.h, SCHEME[MAGIC], q.ctypes.data, len(q), W // 8, act.ctypes.data, BAND.ctypes.data,
+        q = np.ascontiguousarray((np.sign(c) * q).astype(np.int64))
+        ac._lib.rc_put2(enc.h, scheme, q.ctypes.data, len(q), bw, act.ctypes.data, BAND.ctypes.data,
                         ZZ32.ctypes.data)
         qs.append(q)
-    head = HEAD.pack(MAGIC, H0, W0, np.float32(step), np.float32(chroma), *edges.tolist(), len(gsq))
-    return head + gsq + enc.finish(), _reconstruct(base, qs, steps, H, W)[:H0, :W0]
+    return enc.finish(), qs
 
 
 def decode(buf):

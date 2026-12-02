@@ -1,4 +1,4 @@
-// gsr.hpp - decoder for GSR3 / GSR2 files (gsimg/resid.py): a .gsq blob base plus a
+// gsr.hpp - decoder for GSR4 / GSR3 / GSR2 files (gsimg/resid.py): a .gsq blob base plus a
 // DCT residual coded with the base as side information. C++17, needs gsq.hpp.
 //
 //   int w, h;  std::vector<uint8_t> rgb = gsr::decode(bytes, &w, &h);   // 8-bit RGB
@@ -45,7 +45,7 @@ struct Tables {
 };
 inline const Tables& T() { static Tables t; return t; }
 
-// gsimg/ac_native.cpp rc_get2 (scheme 0 = GSR2, 1 = GSR3)
+// gsimg/ac_native.cpp rc_get2 (scheme 0 = GSR2, 1 = GSR3, 2 = GSR4: GSR3 + DC prediction)
 inline void coefficients(gsq::detail::Decoder& d, std::vector<int64_t>& q, size_t nb, size_t bw,
                          const std::vector<int>& act, int scheme) {
     const int NCTX = scheme == 0 ? 4 * 6 * 3 * 3 : 4 * 6 * 7;
@@ -54,9 +54,38 @@ inline void coefficients(gsq::detail::Decoder& d, std::vector<int64_t>& q, size_
     for (int i = 0; i < NCTX; ++i) m.emplace_back(16);
     const Tables& t = T();
     q.assign(nb * 64, 0);
+    std::vector<int64_t> dres(scheme == 2 ? nb : 0);
+    auto level = [&](gsq::detail::Model& mm) {
+        int64_t a = int64_t(d.sym(mm));
+        if (a == 15) {
+            unsigned n = 0;
+            while (d.raw(1) == 0) ++n;
+            uint64_t x = (uint64_t(1) << n) | uint64_t(n ? d.raw(n) : 0);
+            a = 15 + int64_t(x) - 1;
+        }
+        return (a && d.raw(1)) ? -a : a;
+    };
     for (size_t b = 0; b < nb; ++b) {
         int nz = 0;
+        const bool hl = b % bw != 0, hu = b >= bw;
         for (int k = 0; k < 64; ++k) {
+            if (scheme == 2 && k == 0) {   // DC: MED prediction from the left, upper, upper-left DC levels
+                int64_t pred = 0;
+                if (hl && hu) {
+                    int64_t l = q[(b - 1) * 64], u = q[(b - bw) * 64], ul = q[(b - bw - 1) * 64];
+                    int64_t lo = std::min(l, u), hi = std::max(l, u);
+                    pred = ul >= hi ? lo : ul <= lo ? hi : l + u - ul;
+                } else if (hl) {
+                    pred = q[(b - 1) * 64];
+                } else if (hu) {
+                    pred = q[(b - bw) * 64];
+                }
+                int64_t s = (hl ? std::llabs(dres[b - 1]) : 0) + (hu ? std::llabs(dres[b - bw]) : 0);
+                int64_t dv = level(m[size_t(act[b] * 7 + (s <= 3 ? int(s) : s <= 5 ? 4 : s <= 8 ? 5 : 6))]);
+                dres[b] = dv;
+                q[b * 64] = dv + pred;
+                continue;
+            }
             int64_t nbr = (b % bw ? std::llabs(q[(b - 1) * 64 + size_t(k)]) : 0) +
                           (b >= bw ? std::llabs(q[(b - bw) * 64 + size_t(k)]) : 0);
             int ctx;
@@ -68,15 +97,8 @@ inline void coefficients(gsq::detail::Decoder& d, std::vector<int64_t>& q, size_
                     if (t.nbk[k][j] >= 0) s += std::llabs(q[b * 64 + size_t(t.nbk[k][j])]);
                 ctx = (t.band[k] * 6 + act[b]) * 7 + (s <= 3 ? int(s) : s <= 5 ? 4 : s <= 8 ? 5 : 6);
             }
-            int64_t a = int64_t(d.sym(m[size_t(ctx)]));
-            if (a == 15) {
-                unsigned n = 0;
-                while (d.raw(1) == 0) ++n;
-                uint64_t x = (uint64_t(1) << n) | uint64_t(n ? d.raw(n) : 0);
-                a = 15 + int64_t(x) - 1;
-            }
-            int64_t v = a;
-            if (a) { if (d.raw(1)) v = -a; ++nz; }
+            int64_t v = level(m[size_t(ctx)]);
+            if (v) ++nz;
             q[b * 64 + size_t(k)] = v;
         }
     }
@@ -113,8 +135,11 @@ template <class V> V rd(const uint8_t* p) { V v; std::memcpy(&v, p, sizeof v); r
 inline std::vector<uint8_t> decode(const std::vector<uint8_t>& buf, int* out_w, int* out_h) {
     using namespace detail;
     const size_t HEAD = 4 + 2 + 2 + 4 + 4 + 5 * 4 + 4;
-    const bool v3 = buf.size() >= 4 && std::memcmp(buf.data(), "GSR3", 4) == 0;
-    if (buf.size() < HEAD || (!v3 && std::memcmp(buf.data(), "GSR2", 4) != 0)) throw std::runtime_error("not a GSR2/GSR3 file");
+    int scheme = -1;
+    if (buf.size() >= HEAD)
+        for (int i = 0; i < 3; ++i)
+            if (std::memcmp(buf.data(), i == 0 ? "GSR2" : i == 1 ? "GSR3" : "GSR4", 4) == 0) scheme = i;
+    if (scheme < 0) throw std::runtime_error("not a GSR2/GSR3/GSR4 file");
     const uint8_t* p = buf.data();
     const int H0 = rd<uint16_t>(p + 4), W0 = rd<uint16_t>(p + 6);
     const int H = (H0 + 7) / 8 * 8, W = (W0 + 7) / 8 * 8;   // padded to whole blocks (edge pixels repeated)
@@ -160,7 +185,7 @@ inline std::vector<uint8_t> decode(const std::vector<uint8_t>& buf, int* out_w, 
     for (int ch = 0; ch < 3; ++ch) {
         const double s = ch == 0 ? double(s0) : double(s1);
         std::vector<int64_t> q;
-        coefficients(d, q, nb, bw, act, v3 ? 1 : 0);
+        coefficients(d, q, nb, bw, act, scheme);
         res[ch].assign(px, 0.0);
         for (size_t b = 0; b < nb; ++b) {
             double c[8][8] = {};

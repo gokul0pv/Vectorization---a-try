@@ -293,3 +293,39 @@ Not kept (`exp_ctx2.py`, `exp_gsr2_tune.py`):
 **All 24 Kodak pictures, real files** (`exp_gsr2.py`): **−11.7% against JPEG XL** (smaller on all 24) and **+2.1% against AVIF**, smaller than AVIF on 9: kodim23 −9.2%, kodim18 −5.3%, kodim21 −5.1%, kodim13 −3.7%, kodim17 −3.7%, kodim11 −0.3%, kodim14 −0.3%, kodim22 −0.2%, kodim16 −0.0%.
 
 The map sample is re-encoded: 105.9 KB at 38.86 dB (AVIF 38.63 dB, JPEG XL 34.96 dB at the same size). The open-picture means above were measured before rate–distortion quantisation.
+
+## GSR4: DC prediction, and what it says about the blobs
+
+GSR3 coded every block's DC coefficient on its own. JPEG has predicted DC from the previous block since 1992; GSR3 did not, because with a blob base the residual's DC is small and not smooth. Without a base, or with a weak one, the DC is smooth and costs a lot.
+
+GSR4 (`rc_walk` scheme 2 in `gsimg/ac_native.cpp`, `gsq_cpp/gsr.hpp`): each block's quantised DC is coded as the difference from a MED (LOCO-I) prediction from the left, upper and upper-left DC levels, with a context from the neighbours' differences. Rate–distortion quantisation applies to the difference. The encoder writes GSR3 and GSR4 and keeps the smaller; GSR2/GSR3 files decode as before. Python and C++ decode GSR4 identically (`test_gsr2.py` covers both).
+
+What DC prediction does to the residual bits, same quantised coefficients:
+
+| Picture | No base | With a blob base |
+|---|---|---|
+| Moon (`nasa_19`) | −34 to −63% | +3 to +21% |
+| kodim02 / kodim23 | −13 to −27% | +1 to +5% |
+| kodim13 | −3 to −5% | +0.4 to +1.7% |
+
+With a base it is worse in every channel (Y +0.3 to +3.6%, chroma up to +25%), so it is chosen per file, not per channel.
+
+**All 24 Kodak pictures, real files** (`exp_gsr2.py`):
+
+| Curve | vs AVIF | vs JPEG XL |
+|---|---|---|
+| best base per rate (as reported so far) | **−2.8%** (smaller on 17/24) | −16.2% (24/24) |
+| no base, GSR4 alone | **−5.0%** (19/24) | −18.6% (24/24) |
+| 1,600-blob base alone | +0.2% (12/24) | −12.9% (24/24) |
+| 8,000-blob base alone | +12.2% (3/24) | +3.3% (9/24) |
+
+**The 8 held-out open pictures** (`exp_gsr_open.py`, `results/gsr2_open.json`): best base per rate +1.9% vs AVIF (smaller on 4) and −16.5% vs JPEG XL (8/8); no base alone +1.5% / −17.0%. The Moon went from +92% to +5.7% against AVIF; the poster (`commons_14`) is still +36%.
+
+Two things to read from this:
+
+- **On photos, the blobs no longer help.** The DCT coder on its own, with the contexts and quantisation built for the blob residual, is now better than any blob base. The blob layer still wins on renders, text and UI (sections above); on camera photos it is a cost.
+- **The "best base per rate" curve is biased.** It keeps every point that beats all smaller files, so a point from another base that sits just below the chord between two neighbours dents the interpolated curve. That is why it scores 2.2 points worse than the no-base curve it contains. Earlier GSR numbers used the same curve, so they were, if anything, pessimistic. `exp_gsr2.py` and `exp_gsr_open.py` now also print each base on its own. (A convex hull is no fix: PSNR against log bytes bends upward at high rates, and the hull of AVIF's curve collapses to two points.)
+
+Also tried and not kept:
+- intra prediction of the residual or the pixels from decoded neighbours (`exp_intra.py`, closed loop, 7 modes): −0.2% with all modes, −1.0% with pixel DC/vertical/horizontal only; the mode signalling eats the rest. The blob base was already the predictor.
+- chroma from luma on the residual: a per-block factor chosen with the answer known cuts chroma energy by only 10–15%, less than the factor costs to send; the same factor taken from the base makes chroma 1.4–5× worse.

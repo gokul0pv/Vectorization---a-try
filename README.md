@@ -14,11 +14,11 @@ What you get from storing shapes:
 - **Any size from one file:** the same file can be drawn at 2× or 4×.
 - **Content a program can read:** every part is a row of numbers (position, size, angle, colour), and every repeated letter points to the same stored shape. A program can count, search or compare them without decoding pixels.
 
-> **Status (27 Nov 2026):** works end to end, from encoder to file to decoders (Python, Rust, C++). Compared at equal quality against AVIF and JPEG XL, today's best image formats:
+> **Status (2 Dec 2026):** works end to end, from encoder to file to decoders (Python, Rust, C++). Compared at equal quality against AVIF and JPEG XL, today's best image formats:
 > - **Rendered and artistic images:** **10–50% smaller** than the best of them at high quality; on some, none of them reaches our quality at any size.
 > - **Text screenshots:** about **5% smaller than AVIF** at 44–46 dB. That's down from 6× bigger before the symbol layer. Our files are still 7–8% bigger than JPEG XL's.
 > - **UI screens and charts:** **2–4× AVIF's size**, down from 7–8×, but 15–40% smaller than lossy JPEG XL.
-> - **Natural photos:** blobs alone are 2.2× AVIF's size on Kodak. Blobs plus our own residual coder (GSR3) are **11.7% smaller than JPEG XL** on average (all 24 Kodak photos) and 2.1% bigger than AVIF, smaller than AVIF on 9 of 24 ([details](docs/FOLLOWUP.md#gsr2-a-residual-coder-that-uses-the-blob-picture)).
+> - **Natural photos:** blobs alone are 2.2× AVIF's size on Kodak. Our own residual coder (GSR4) is **5.0% smaller than AVIF and 18.6% smaller than JPEG XL** on average over all 24 Kodak photos (smaller than AVIF on 19). Honest catch: on photos that result comes from the coder with *no* blob base; the blobs no longer help there ([details](docs/FOLLOWUP.md#gsr4-dc-prediction-and-what-it-says-about-the-blobs)).
 
 The [1 December follow-up](docs/FOLLOWUP.md#1-december-2026-follow-up) adds a native coder, faster quantisation training, a better training rate model and gradient boxes, and records five ideas that did not pay off. The [30 November follow-up](docs/FOLLOWUP.md) covers the GSQ5 compact header, GPU quantization, rounded and gradient boxes, photo residuals, spatial attribute coding, and a Cool-chic 5.0 comparison.
 
@@ -98,12 +98,13 @@ flowchart TB
     D1[1 Dec · Native coder 31×,<br/>graph quantisation 1.6–3×,<br/>mixture rate model −1 to −3%,<br/>gradient boxes −50% on gradient UI,<br/>learned initialiser 3× faster fits]:::done
     NOW((WE ARE HERE)):::now
     D2[GSR2 residual coder<br/>using the blob picture:<br/>photos −11.7% vs JPEG XL,<br/>+2.1% vs AVIF (GSR3)]:::done
-    N4[Next · Larger transforms and<br/>prediction to catch AVIF]:::next
-    X1[Tried and dropped:<br/>codebook hopping, 2-stage codebooks,<br/>neighbour, colour, tile and spatial context,<br/>learned blob shapes, short fits,<br/>texture pyramid, half-size warm start,<br/>AVIF residual and AVIF+blobs hybrids]:::drop
+    G4[GSR4 DC prediction:<br/>photos −5.0% vs AVIF,<br/>−18.6% vs JPEG XL<br/>(no blob base needed)]:::done
+    N4[Next · Make blobs pay on photos,<br/>or route photos past them]:::next
+    X1[Tried and dropped:<br/>codebook hopping, 2-stage codebooks,<br/>neighbour, colour, tile and spatial context,<br/>learned blob shapes, short fits,<br/>texture pyramid, half-size warm start,<br/>AVIF residual and AVIF+blobs hybrids,<br/>intra prediction, chroma from luma]:::drop
 
     I --> V1 --> V2 --> V5 --> V6
     V5 --> S1
-    V6 --> SY --> BX --> FU --> D1 --> D2 --> NOW
+    V6 --> SY --> BX --> FU --> D1 --> D2 --> G4 --> NOW
     V6 --> SP --> FU
     V2 -.- X1
     NOW -.-> N4
@@ -125,7 +126,7 @@ flowchart TB
 |---|---|
 | 3D renders, glossy or colourful art | ✅ **11–50% smaller** than AVIF at high quality; JPEG XL is far behind on these. At low quality AVIF wins. |
 | Smooth photos (sky, landscape) | ➖ ours 7–21% bigger than JPEG XL at high quality; AVIF much smaller at low quality |
-| Natural camera photos | ❌ blobs alone 20–70% bigger than the best of them; ➖ with the GSR3 residual coder 11.7% smaller than JPEG XL, 2.1% bigger than AVIF |
+| Natural camera photos | ❌ blobs alone 20–70% bigger than the best of them; ✅ the GSR4 residual coder without blobs is 5.0% smaller than AVIF and 18.6% smaller than JPEG XL on Kodak (blob bases add nothing on photos) |
 | Text documents | ✅ about 5% smaller than AVIF at 44–46 dB; ❌ 7–18% bigger than JPEG XL |
 | UI screens, charts | ❌ 2–4× AVIF; ✅ 15–40% smaller than lossy JPEG XL |
 

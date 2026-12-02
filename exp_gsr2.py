@@ -1,8 +1,10 @@
-"""Real GSR2 files (gsimg/resid.py) on all 24 Kodak pictures: for each base
+"""Real GSR files (GSR3, or GSR4 when smaller) (gsimg/resid.py) on all 24 Kodak pictures: for each base
 (none, 1,600 or 8,000 blobs) and residual step, write the file, decode it,
 check the decoded picture is exactly the encoder's, and score it. The
 upper envelope over bases (the encoder's choice) is compared with AVIF
-(best of 4:2:0 and 4:4:4) and JPEG XL (effort 7) by BD-rate.
+(best of 4:2:0 and 4:4:4) and JPEG XL (effort 7) by BD-rate, and so is each base on its own. The envelope can score worse
+than its best single base: a point of another base below the chord between
+two neighbours is kept and dents the interpolated curve.
 usage: python exp_gsr2.py"""
 import json
 import math
@@ -47,6 +49,7 @@ def main():
         jxl = envelope([(b, p) for b, p, _ in curve(im, "JXL")])
         r = dict(image=name, best_vs_avif=bd_rate(avif, best), best_vs_jxl=bd_rate(jxl, best),
                  per_base_vs_avif={k: bd_rate(avif, envelope(v)) for k, v in pts.items()},
+                 per_base_vs_jxl={k: bd_rate(jxl, envelope(v)) for k, v in pts.items()},
                  points={k: [(b, round(p, 3)) for b, p in v] for k, v in pts.items()})
         rows.append(r)
         sums.append([r["best_vs_avif"], r["best_vs_jxl"]])
@@ -55,6 +58,11 @@ def main():
     m = np.mean(np.array(sums, float), 0)
     print(f"mean over {len(rows)}: vs AVIF {m[0]:+.1f}%, vs JPEG XL {m[1]:+.1f}%; "
           f"beats AVIF on {sum(r['best_vs_avif'] < 0 for r in rows)}, JPEG XL on {sum(r['best_vs_jxl'] < 0 for r in rows)}")
+    for k in BASES:   # each base on its own (no interpolation between files of different bases)
+        a = [r["per_base_vs_avif"][k] for r in rows if r["per_base_vs_avif"][k] is not None]
+        j = [r["per_base_vs_jxl"][k] for r in rows if r["per_base_vs_jxl"][k] is not None]
+        print(f"  base {k:>4} alone: vs AVIF {np.mean(a):+.1f}% (smaller on {sum(x < 0 for x in a)}/{len(a)}), "
+              f"vs JPEG XL {np.mean(j):+.1f}% (smaller on {sum(x < 0 for x in j)}/{len(j)})")
     (ROOT / "results" / "gsr2_kodak.json").write_text(json.dumps(rows, indent=1) + "\n")
 
 

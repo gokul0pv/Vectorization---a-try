@@ -1,4 +1,4 @@
-"""GSR2 round trip: the Python decoder must give exactly the encoder's
+"""GSR2/3/4 round trip: the Python decoder must give exactly the encoder's
 picture, and the C++ viewer (gsq_cpp/gsq_view.exe) at most 2 levels off on a
 handful of pixels (floating-point rounding in the inverse DCT / deblocking).
 Uses the committed samples (any size; padded to 8x8 blocks) as bases. usage: python test_gsr2.py"""
@@ -29,5 +29,5 @@ for d in ("ribbons", "spheres", "earthrise"):
             diff = int(np.abs(cpp - py).max())
             worst = max(worst, diff)
             assert diff <= 2 and (cpp != py).any(2).sum() < 64, (d, step, diff)
-            print(f"{d:9} base={'yes' if base else 'no ':3} step {step:4}: {len(buf):6d} B, Python exact, C++ max diff {diff}")
+            print(f"{d:9} base={'yes' if base else 'no ':3} step {step:4}: {buf[:4].decode()} {len(buf):6d} B, Python exact, C++ max diff {diff}")
 print("GSR2 ok, worst C++ difference", worst)

@@ -219,6 +219,11 @@ __declspec(dllexport) void ac_dec_raw_many(void* d, const int64_t* k, int64_t* o
 //   scheme 1 (GSR3): band x activity x bucket(t), t = |(u-1,v)| + |(u,v-1)|
 //                    + |(u-1,v-1)| in this block + |same coefficient| in the
 //                    left and upper blocks; buckets 0,1,2,3,4-5,6-8,9+
+//   scheme 2 (GSR4): GSR3, but each block's DC level is coded as the
+//                    difference from a MED (LOCO-I) prediction from the left,
+//                    upper and upper-left DC levels (first row: left, first
+//                    column: upper); its context uses the neighbours'
+//                    differences instead of their levels
 namespace {
 constexpr int RC_ALPHA = 16;
 inline int64_t iabs(int64_t v) { return v < 0 ? -v : v; }
@@ -238,6 +243,12 @@ struct RcTables {
 inline int bucket7(int64_t t) { return t <= 3 ? int(t) : t <= 5 ? 4 : t <= 8 ? 5 : 6; }
 
 // One template drives both directions so encoder and decoder use the same contexts.
+// code(model, value, offset): value is the symbol to code (encoder) or decoded
+// (decoder); offset is the prediction it is relative to (0 except the GSR4 DC).
+inline int64_t med(int64_t l, int64_t u, int64_t ul) {
+    int64_t lo = l < u ? l : u, hi = l < u ? u : l;
+    return ul >= hi ? lo : ul <= lo ? hi : l + u - ul;
+}
 template <class Code>
 void rc_walk(int scheme, int64_t* q, int64_t nb, int64_t bw, const int32_t* act, const int32_t* band,
              const int32_t* zz, Code code) {
@@ -245,12 +256,25 @@ void rc_walk(int scheme, int64_t* q, int64_t nb, int64_t bw, const int32_t* act,
     std::vector<Model> m;
     m.reserve(size_t(nctx));
     for (int i = 0; i < nctx; ++i) m.emplace_back(RC_ALPHA);
+    std::vector<int64_t> dres(scheme == 2 ? size_t(nb) : 0);   // GSR4: coded DC differences
     RcTables t(zz);
     for (int64_t b = 0; b < nb; ++b) {
         int64_t* blk = q + b * 64;
+        const bool hl = b % bw != 0, hu = b >= bw;
         int nz = 0;
         for (int k = 0; k < 64; ++k) {
-            int64_t nbr = (b % bw ? iabs(q[(b - 1) * 64 + k]) : 0) + (b >= bw ? iabs(q[(b - bw) * 64 + k]) : 0);
+            if (scheme == 2 && k == 0) {
+                int64_t pred = hl && hu ? med(q[(b - 1) * 64], q[(b - bw) * 64], q[(b - bw - 1) * 64])
+                             : hl ? q[(b - 1) * 64] : hu ? q[(b - bw) * 64] : 0;
+                int64_t s = (hl ? iabs(dres[size_t(b - 1)]) : 0) + (hu ? iabs(dres[size_t(b - bw)]) : 0);
+                int64_t d = blk[0] - pred;
+                code(m[size_t((band[0] * 6 + act[b]) * 7 + bucket7(s))], d, pred);
+                blk[0] = d + pred;
+                dres[size_t(b)] = d;
+                if (blk[0]) ++nz;
+                continue;
+            }
+            int64_t nbr = (hl ? iabs(q[(b - 1) * 64 + k]) : 0) + (hu ? iabs(q[(b - bw) * 64 + k]) : 0);
             int ctx;
             if (scheme == 0) {
                 ctx = ((band[k] * 6 + act[b]) * 3 + (nz < 2 ? nz : 2)) * 3 + int(nbr < 2 ? nbr : 2);
@@ -260,7 +284,7 @@ void rc_walk(int scheme, int64_t* q, int64_t nb, int64_t bw, const int32_t* act,
                     if (t.nb[k][j] >= 0) s += iabs(blk[t.nb[k][j]]);
                 ctx = (band[k] * 6 + act[b]) * 7 + bucket7(s);
             }
-            code(m[size_t(ctx)], blk[k]);
+            code(m[size_t(ctx)], blk[k], int64_t(0));
             if (blk[k]) ++nz;
         }
     }
@@ -271,7 +295,7 @@ extern "C" {
 __declspec(dllexport) void rc_put2(void* e, int scheme, const int64_t* q, int64_t nb, int64_t bw, const int32_t* act,
                                    const int32_t* band, const int32_t* zz) {
     Enc* p = static_cast<Enc*>(e);
-    rc_walk(scheme, const_cast<int64_t*>(q), nb, bw, act, band, zz, [p](Model& m, int64_t& v) {
+    rc_walk(scheme, const_cast<int64_t*>(q), nb, bw, act, band, zz, [p](Model& m, int64_t& v, int64_t) {
         int64_t a = iabs(v);
         p->sym(m, a < 15 ? a : 15);
         if (a >= 15) {          // Exp-Golomb of a - 15
@@ -288,7 +312,7 @@ __declspec(dllexport) void rc_get2(void* d, int scheme, int64_t* q, int64_t nb, 
                                    const int32_t* band, const int32_t* zz) {
     Dec* p = static_cast<Dec*>(d);
     std::memset(q, 0, size_t(nb) * 64 * sizeof(int64_t));
-    rc_walk(scheme, q, nb, bw, act, band, zz, [p](Model& m, int64_t& v) {
+    rc_walk(scheme, q, nb, bw, act, band, zz, [p](Model& m, int64_t& v, int64_t) {
         int64_t a = p->sym(m);
         if (a == 15) {
             int n = 0;
@@ -328,8 +352,9 @@ extern "C" __declspec(dllexport) void rc_put2_rdo(void* e, int scheme, const dou
                                                   const int32_t* act, const int32_t* band, const int32_t* zz, double lam) {
     Enc* p = static_cast<Enc*>(e);
     int64_t k = 0;   // running coefficient index (rc_walk visits blocks and positions in order)
-    rc_walk(scheme, q, nb, bw, act, band, zz, [&](Model& m, int64_t& v) {
-        double ax = std::fabs(x[k]);
+    rc_walk(scheme, q, nb, bw, act, band, zz, [&](Model& m, int64_t& v, int64_t off) {
+        double xv = x[k] - double(off);   // GSR4 DC: the level is coded relative to its prediction
+        double ax = std::fabs(xv);
         int64_t r = int64_t(std::floor(ax + 0.5));
         int64_t best = r;
         if (r > 0) {
@@ -337,7 +362,7 @@ extern "C" __declspec(dllexport) void rc_put2_rdo(void* e, int scheme, const dou
             double c1 = (ax - double(r - 1)) * (ax - double(r - 1)) + lam * level_bits(m, r - 1);
             if (c1 < c0) best = r - 1;
         }
-        v = x[k] < 0 ? -best : best;
+        v = xv < 0 ? -best : best;
         ++k;
         int64_t a = best;
         p->sym(m, a < 15 ? a : 15);
