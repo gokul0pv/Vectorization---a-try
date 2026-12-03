@@ -1,4 +1,4 @@
-"""GSR3..GSR6 round trip: the Python decoder must give exactly the encoder's
+"""GSR3..GSR8 round trip: the Python decoder must give exactly the encoder's
 picture, and the C++ viewer (gsq_cpp/gsq_view.exe) at most 2 levels off on a
 handful of pixels (floating-point rounding in the inverse DCT / deblocking).
 Uses the committed samples (any size; padded to 8x8 blocks) as bases. usage: python test_gsr2.py"""
@@ -18,7 +18,7 @@ for d in ("ribbons", "spheres", "earthrise"):
     g = (ROOT / "samples" / d / f"{d}.gsq").read_bytes()
     for base, step, tr in [(b, s, t) for t in (False, True) for b in (b"", g) for s in (2.4, 8.0, 30.0)]:
         if True:
-            resid.TREE = tr   # False: GSR3/GSR4 (8x8), True: GSR5/GSR6 (8/16/32)
+            resid.TREE = tr   # False: GSR3/GSR4 (8x8), True: GSR7/GSR8 (8/16/32)
             buf, rec = resid.encode(img, base, step)
             py = resid.decode(buf)
             assert np.array_equal(py, rec), (d, step)

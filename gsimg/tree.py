@@ -1,10 +1,11 @@
-"""GSR5 / GSR6 residual: 8x8, 16x16 and 32x32 DCTs chosen per area.
+"""GSR5 to GSR8 residual: 8x8, 16x16 and 32x32 DCTs chosen per area.
 
 Same file header as GSR3 (gsimg/resid.py); the picture is padded to whole
 32x32 areas. After the header and base: the partition (per area "split 32",
 per quadrant "split 16", ac_native.cpp rc5_part_put), then the three
 channels' coefficients (rc5_put). GSR6 adds DC prediction (MED across
-sizes, in 32x32 units). The encoder picks the partition by an estimated
+sizes, in 32x32 units). GSR7 / GSR8 are GSR5 / GSR6 with causal activity
+(amode 2, rc5_put_x). The encoder picks the partition by an estimated
 rate-distortion cost summed over Y, Co and Cg (ideal adaptive code lengths
 per size, as in exp_blocksize.py); the decoder only follows it. Deblocking
 runs on block edges only (not inside a 16x16 or 32x32 block).
@@ -24,7 +25,10 @@ if ac.NATIVE:
     _l = ctypes.c_int64
     for _name, _args in (("rc5_part_put", [_v, _v, _l, _l]), ("rc5_part_get", [_v, _v, _l, _l]),
                          ("rc5_put", [_v, _i, _v, _v, _l, _l, _v]), ("rc5_get", [_v, _i, _v, _v, _l, _l, _v]),
-                         ("rc5_put_rdo", [_v, _i, _v, _v, _v, _l, _l, _v, _d])):
+                         ("rc5_put_rdo", [_v, _i, _v, _v, _v, _l, _l, _v, _d]),
+                         ("rc5_put_x", [_v, _i, _v, _v, _l, _l, _v, _i, _v, _v]),
+                         ("rc5_get_x", [_v, _i, _v, _v, _l, _l, _v, _i, _v, _v]),
+                         ("rc5_put_rdo_x", [_v, _i, _v, _v, _v, _l, _l, _v, _d, _i, _v, _v])):
         _fn = getattr(ac._lib, _name)
         _fn.restype = None
         _fn.argtypes = _args
@@ -180,30 +184,40 @@ def edge_masks(lv, H, W):
     return v, h
 
 
-def put(enc, coefs, steps, size, act, dcpred, rdo, deadzone):
-    """coefs: 3 flat coding-order arrays. Codes partition + channels; returns levels."""
+def put(enc, coefs, steps, size, act, dcpred, rdo, deadzone, amode=0):
+    """coefs: 3 flat coding-order arrays. Codes partition + channels; returns levels.
+    amode 0: activity from act (the base); 1: causal, from the left/upper leaves'
+    coefficients; 2: as 1, chroma also uses the luma of the same cells (GSR7/8)."""
     bh, bw = size.shape
     ac._lib.rc5_part_put(enc.h, size.ctypes.data, bh, bw)
-    qs = []
+    qs, mags = [], []
     for ch in range(3):
         x = np.ascontiguousarray(coefs[ch] / steps[ch])
         q = np.zeros(len(x), np.int64)
+        mag = np.zeros(bh * bw, np.int32)
+        lm = mags[0].ctypes.data if (amode == 2 and ch > 0) else None
         if rdo is not None:
-            ac._lib.rc5_put_rdo(enc.h, int(dcpred), x.ctypes.data, q.ctypes.data, size.ctypes.data, bh, bw,
-                                act.ctypes.data, float(rdo))
+            ac._lib.rc5_put_rdo_x(enc.h, int(dcpred), x.ctypes.data, q.ctypes.data, size.ctypes.data, bh, bw,
+                                  act.ctypes.data, float(rdo), amode, mag.ctypes.data, lm)
         else:
             q = np.ascontiguousarray((np.sign(x) * np.floor(np.abs(x) + 0.5 - deadzone)).astype(np.int64))
-            ac._lib.rc5_put(enc.h, int(dcpred), q.ctypes.data, size.ctypes.data, bh, bw, act.ctypes.data)
+            ac._lib.rc5_put_x(enc.h, int(dcpred), q.ctypes.data, size.ctypes.data, bh, bw, act.ctypes.data,
+                              amode, mag.ctypes.data, lm)
         qs.append(q)
+        mags.append(mag)
     return qs
 
 
-def get(dec, bh, bw, act, dcpred):
+def get(dec, bh, bw, act, dcpred, amode=0):
     size = np.zeros((bh, bw), np.int32)
     ac._lib.rc5_part_get(dec.h, size.ctypes.data, bh, bw)
-    qs = []
-    for _ in range(3):
+    qs, mags = [], []
+    for ch in range(3):
         q = np.zeros(bh * bw * 64, np.int64)
-        ac._lib.rc5_get(dec.h, int(dcpred), q.ctypes.data, size.ctypes.data, bh, bw, act.ctypes.data)
+        mag = np.zeros(bh * bw, np.int32)
+        lm = mags[0].ctypes.data if (amode == 2 and ch > 0) else None
+        ac._lib.rc5_get_x(dec.h, int(dcpred), q.ctypes.data, size.ctypes.data, bh, bw, act.ctypes.data,
+                          amode, mag.ctypes.data, lm)
         qs.append(q)
+        mags.append(mag)
     return size, qs

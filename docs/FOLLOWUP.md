@@ -381,4 +381,29 @@ Every AVIF number in this project uses Pillow 13 / libavif 1.4.2 at its default 
 GSR5/6 encode a Kodak picture in about 1.7 s (the partition estimate is in numpy); decoding in C++ is exact against Python on every test file.
 
 Also measured and not kept (estimates):
-- activity from the left/upper blocks' decoded coefficients instead of the base (no-base pictures all fall into one activity bucket): −1.5% bits (`exp_ctx3.py`, on 8×8 GSR4); the luma block's activity for chroma: −0.3%. Not yet tried on GSR5/6.
+- activity from the left/upper blocks' decoded coefficients instead of the base (no-base pictures all fall into one activity bucket): −1.5% bits (`exp_ctx3.py`, on 8×8 GSR4); the luma block's activity for chroma: −0.3%. Taken up on the tree coder below (GSR7 / GSR8).
+
+## GSR7 / GSR8: causal activity context (3 December)
+
+Without a blob base every block has base activity 0, so the coder loses that context. GSR7 / GSR8 are GSR5 / GSR6 with the activity computed from data the decoder already has (`rc5_walk` amode 2 in `gsimg/ac_native.cpp`, `resid.AMODE`, `gsq_cpp/gsr.hpp`):
+
+- each 8×8 cell stores its leaf's AC magnitude, sum |AC level| × 64 / n² (so 16×16 and 32×32 leaves count per cell)
+- a leaf's activity is the mean over the cells along its left and upper edges, same channel; for Co and Cg it is averaged with the luma magnitude of the leaf's own cells (luma is coded first)
+- **two buckets** (mean under 3, or not), replacing the base's 6
+
+Tuning set (6 Kodak pictures, no base, BD-rate vs AVIF): GSR5/6 −5.33%; 6 buckets −5.31..−5.42% (kodim05 was 0.2–1.6% *bigger*: six times more models dilute the adaptive statistics, and the block size already separates smooth from busy areas); 3 buckets −5.90%; **2 buckets, threshold 3, luma for chroma −5.96%**; thresholds 1, 2, 8 −5.79..−5.92%. With a blob base the causal context also beats the base's activity (1,600 blobs: +2.15% vs +3.35%; 8,000: +13.78% vs +14.18%), so it replaces it everywhere.
+
+**All 24 Kodak pictures, real files** (`exp_gsr2.py`):
+
+| Curve | vs AVIF | vs JPEG XL |
+|---|---|---|
+| no base | **−9.7%** (24/24; GSR6 −9.3%) | **−22.4%** (24/24; GSR6 −22.0%) |
+| 1,600-blob base | −1.4% (15/24) | −14.1% (24/24) |
+| 8,000-blob base | +11.5% (3/24) | +2.8% (9/24) |
+| best base per rate | −7.5% (24/24) | −19.9% (24/24) |
+
+**The 8 held-out open pictures** (`exp_gsr_open.py`): no base −5.3% against AVIF (smaller on 5; GSR6 −5.0%) and −22.1% against JPEG XL (8/8; GSR6 −21.7%). The poster (`commons_14`) is still +35.6%.
+
+Against AVIF at speed 2 (`exp_avif_speed.py`, 6 tuning pictures): **+6.2%** (GSR6 +6.9%); against the default speed 6 −3.6%.
+
+Python and C++ decoders are exact on every test file (`test_gsr2.py`); GSR2..GSR6 files still decode.

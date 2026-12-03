@@ -1,6 +1,6 @@
-"""GSR2 to GSR6: blob picture + a residual coded with the blob picture as side information.
+"""GSR2 to GSR8: blob picture + a residual coded with the blob picture as side information.
 
-File:  b"GSR6" (or b"GSR5", b"GSR4", b"GSR3", b"GSR2") | uint16 H, W | float32 step, chroma | 5 x uint32 activity edges |
+File:  b"GSR8" (or b"GSR7" ... b"GSR2") | uint16 H, W | float32 step, chroma | 5 x uint32 activity edges |
        uint32 base length | base (.gsq, any GSQ version) | arithmetic-coded residual
 The base may be empty (length 0): then the residual is coded on mid-grey.
 
@@ -18,7 +18,10 @@ DC levels (MED); the encoder writes both and keeps the smaller. It wins when
 there is no base or the base is poor (smooth pictures), and loses with a good
 base, whose residual DC is not smooth. GSR5 / GSR6 (TREE, the default, see
 gsimg/tree.py) replace the 8x8 grid with 8x8, 16x16 or 32x32 transforms
-chosen per 32x32 area; GSR6 is the one with DC prediction. A light
+chosen per 32x32 area; GSR6 is the one with DC prediction. GSR7 / GSR8
+(AMODE 2, the default) are GSR5 / GSR6 with a causal activity context in
+place of the base's: whether the mean AC magnitude of the decoded left/upper
+neighbours (for chroma, averaged with the same cells' luma) is under 3. A light
 deblocking filter (DEBLOCK) smooths the residual across block edges.
 Any size: the picture and the base are padded to whole 8x8 blocks by
 repeating their edge pixels, and the decoder crops back to H x W.
@@ -37,9 +40,10 @@ from . import ac, tree
 
 MAGIC = b"GSR3"   # GSR4 (DC prediction) is chosen per file when it is smaller; see encode()
 SCHEME = {b"GSR2": 0, b"GSR3": 1, b"GSR4": 2}
-TREE_SCHEME = {b"GSR5": 0, b"GSR6": 1}   # gsimg/tree.py: 8/16/32 transforms (value = DC prediction)
+TREE_SCHEME = {b"GSR5": (0, 0), b"GSR6": (1, 0), b"GSR7": (0, 2), b"GSR8": (1, 2)}   # gsimg/tree.py: 8/16/32 transforms (DC prediction, activity mode)
+AMODE = 2          # tree activity for new files: 0 base (GSR5/6), 1-2 causal from decoded coefficients (GSR7/8)
 DCPRED = True     # also try GSR4 (GSR6 with TREE) and keep the smaller file
-TREE = True       # 8x8 / 16x16 / 32x32 transforms per area (GSR5/GSR6)
+TREE = True       # 8x8 / 16x16 / 32x32 transforms per area (GSR5..GSR8)
 HEAD = struct.Struct("<4sHHff5II")
 DEADZONE = 0.08
 ONE_T = (0.58, 0.58)   # threshold (luma, chroma) for coding a coefficient as +-1, in steps
@@ -176,10 +180,11 @@ def encode(img, gsq=b"", step=4.0, chroma=1.15):
             size = tree.choose(res, steps, DEADZONE, dc)
             lv = tree.leaves(size)
             enc = ac.Encoder()
-            qs = tree.put(enc, [tree.gather(res[ch], lv) for ch in range(3)], steps, size, act, dc, RDO, DEADZONE)
+            qs = tree.put(enc, [tree.gather(res[ch], lv) for ch in range(3)], steps, size, act, dc, RDO, DEADZONE,
+                          AMODE)
             data = enc.finish()
             if best is None or len(data) < len(best[1]):
-                best = (b"GSR6" if dc else b"GSR5", data, qs, lv)
+                best = ({v: k for k, v in TREE_SCHEME.items()}.get((int(dc), AMODE), b"GSR?"), data, qs, lv)
         magic, data, qs, lv = best
         head = HEAD.pack(magic, H0, W0, np.float32(step), np.float32(chroma), *edges.tolist(), len(gsq))
         return head + gsq + data, _reconstruct_tree(base, qs, steps, lv, H, W)[:H0, :W0]
@@ -226,7 +231,7 @@ def decode(buf):
     act = np.searchsorted(edges, _energy(base)).astype(np.int32)
     dec = ac.Decoder(buf[HEAD.size + n:])
     if magic in TREE_SCHEME:
-        size, qs = tree.get(dec, H // 8, W // 8, act, TREE_SCHEME[magic])
+        size, qs = tree.get(dec, H // 8, W // 8, act, *TREE_SCHEME[magic])
         return _reconstruct_tree(base, qs, _steps(step, chroma), tree.leaves(size), H, W)[:H0, :W0]
     nb = (H // 8) * (W // 8)
     qs = []

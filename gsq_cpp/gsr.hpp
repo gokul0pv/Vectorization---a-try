@@ -1,4 +1,4 @@
-// gsr.hpp - decoder for GSR2 to GSR6 files (gsimg/resid.py): a .gsq blob base plus a
+// gsr.hpp - decoder for GSR2 to GSR8 files (gsimg/resid.py): a .gsq blob base plus a
 // DCT residual coded with the base as side information. C++17, needs gsq.hpp.
 //
 //   int w, h;  std::vector<uint8_t> rgb = gsr::decode(bytes, &w, &h);   // 8-bit RGB
@@ -219,15 +219,19 @@ inline int64_t med3(int64_t l, int64_t u, int64_t ul) {
 inline int64_t rdiv(int64_t a, int64_t dv) { return a >= 0 ? (a + dv / 2) / dv : -((-a + dv / 2) / dv); }
 inline int b7(int64_t s) { return s <= 3 ? int(s) : s <= 5 ? 4 : s <= 8 ? 5 : 6; }
 
-// ac_native.cpp rc5_get
+// ac_native.cpp rc5_get_x. amode 0: activity from the base (GSR5/6); 2: causal
+// (GSR7/8), from the mean AC magnitude of the cells on the leaf's left/upper
+// edges, for chroma averaged with the luma magnitude of its own cells (lmag).
 inline void coefficients5(gsq::detail::Decoder& d, std::vector<int64_t>& q, const std::vector<int>& sz,
-                          const std::vector<Leaf>& lv, int bw, const std::vector<int>& act, bool dcpred) {
+                          const std::vector<Leaf>& lv, int bw, const std::vector<int>& act, bool dcpred,
+                          int amode, std::vector<int32_t>& mag, const std::vector<int32_t>* lmag) {
     std::vector<gsq::detail::Model> m;
     m.reserve(3 * 4 * 6 * 7);
     for (int i = 0; i < 3 * 4 * 6 * 7; ++i) m.emplace_back(16);
     const size_t nc = sz.size(), W8 = size_t(bw);
     std::vector<int64_t> start(nc, 0), map32(nc, 0), dres(nc, 0);
     q.assign(nc * 64, 0);
+    mag.assign(nc, 0);
     auto level = [&](gsq::detail::Model& mm) {
         int64_t a = int64_t(d.sym(mm));
         if (a == 15) {
@@ -243,8 +247,23 @@ inline void coefficients5(gsq::detail::Decoder& d, std::vector<int64_t>& q, cons
         const SizeTab& T = ST(si);
         const size_t cell = size_t(L.cy) * W8 + size_t(L.cx);
         int a = 0;
-        for (int y = 0; y < c; ++y)
-            for (int x = 0; x < c; ++x) a = std::max(a, act[cell + size_t(y) * W8 + size_t(x)]);
+        if (amode == 0) {
+            for (int y = 0; y < c; ++y)
+                for (int x = 0; x < c; ++x) a = std::max(a, act[cell + size_t(y) * W8 + size_t(x)]);
+        } else {
+            int64_t s = 0, k = 0;
+            if (L.cx > 0) for (int y = 0; y < c; ++y, ++k) s += mag[cell + size_t(y) * W8 - 1];
+            if (L.cy > 0) for (int x = 0; x < c; ++x, ++k) s += mag[cell - W8 + size_t(x)];
+            int64_t t = k ? (s + k / 2) / k : 0;
+            if (amode == 2 && lmag) {
+                int64_t l = 0;
+                for (int y = 0; y < c; ++y)
+                    for (int x = 0; x < c; ++x) l += (*lmag)[cell + size_t(y) * W8 + size_t(x)];
+                l /= c * c;
+                t = k ? (t + l + 1) / 2 : l;
+            }
+            a = t < 3 ? 0 : 1;
+        }
         const bool hl = L.cx > 0, hu = L.cy > 0;
         const int64_t* lq = hl && sz[cell - 1] == n ? &q[size_t(start[cell - 1])] : nullptr;
         const int64_t* uq = hu && sz[cell - W8] == n ? &q[size_t(start[cell - W8])] : nullptr;
@@ -269,8 +288,14 @@ inline void coefficients5(gsq::detail::Decoder& d, std::vector<int64_t>& q, cons
                 if (T.nb[size_t(k)][size_t(j)] >= 0) s += std::llabs(blk[T.nb[size_t(k)][size_t(j)]]);
             blk[k] = level(m[size_t(((si * 4 + T.band[size_t(k)]) * 6 + a) * 7 + b7(s))]);
         }
+        int64_t sa = 0;
+        for (int k = 1; k < n * n; ++k) sa += std::llabs(blk[k]);
+        const int32_t cm = int32_t(std::min<int64_t>(sa * 64 / (int64_t(n) * n), int64_t(1) << 30));
         for (int y = 0; y < c; ++y)
-            for (int x = 0; x < c; ++x) start[cell + size_t(y) * W8 + size_t(x)] = int64_t(L.pos);
+            for (int x = 0; x < c; ++x) {
+                start[cell + size_t(y) * W8 + size_t(x)] = int64_t(L.pos);
+                mag[cell + size_t(y) * W8 + size_t(x)] = cm;
+            }
     }
 }
 
@@ -303,12 +328,12 @@ template <class V> V rd(const uint8_t* p) { V v; std::memcpy(&v, p, sizeof v); r
 inline std::vector<uint8_t> decode(const std::vector<uint8_t>& buf, int* out_w, int* out_h) {
     using namespace detail;
     const size_t HEAD = 4 + 2 + 2 + 4 + 4 + 5 * 4 + 4;
-    int scheme = -1;   // 0..2 = GSR2..GSR4 (8x8), 3 / 4 = GSR5 / GSR6 (8/16/32 quadtree)
-    const char* names[5] = {"GSR2", "GSR3", "GSR4", "GSR5", "GSR6"};
+    int scheme = -1;   // 0..2 = GSR2..GSR4 (8x8); 3..6 = GSR5..GSR8 (8/16/32 quadtree; 6/8 DC prediction, 7/8 causal activity)
+    const char* names[7] = {"GSR2", "GSR3", "GSR4", "GSR5", "GSR6", "GSR7", "GSR8"};
     if (buf.size() >= HEAD)
-        for (int i = 0; i < 5; ++i)
+        for (int i = 0; i < 7; ++i)
             if (std::memcmp(buf.data(), names[i], 4) == 0) scheme = i;
-    if (scheme < 0) throw std::runtime_error("not a GSR2..GSR6 file");
+    if (scheme < 0) throw std::runtime_error("not a GSR2..GSR8 file");
     const bool tree = scheme >= 3;
     const int pad = tree ? 32 : 8;
     const uint8_t* p = buf.data();
@@ -361,10 +386,12 @@ inline std::vector<uint8_t> decode(const std::vector<uint8_t>& buf, int* out_w, 
         for (size_t i = 0; i < lv.size(); ++i)
             for (int y = 0; y < lv[i].n / 8; ++y)
                 for (int x = 0; x < lv[i].n / 8; ++x) ids[size_t(lv[i].cy + y) * size_t(bwi) + size_t(lv[i].cx + x)] = int(i);
+        std::vector<int32_t> mags[3];
         for (int ch = 0; ch < 3; ++ch) {
             const double s = ch == 0 ? double(s0) : double(s1);
             std::vector<int64_t> q;
-            coefficients5(d, q, sz, lv, bwi, act, scheme == 4);
+            coefficients5(d, q, sz, lv, bwi, act, scheme == 4 || scheme == 6, scheme >= 5 ? 2 : 0, mags[ch],
+                          ch > 0 ? &mags[0] : nullptr);
             res[ch].assign(px, 0.0);
             place(q, lv, s, res[ch], W);
             deblock(res[ch], H, W, s, &ids);

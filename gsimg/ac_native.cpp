@@ -416,21 +416,47 @@ const Rc5Size& rc5_size(int i) {
 }
 inline int64_t rdiv(int64_t a, int64_t d) { return a >= 0 ? (a + d / 2) / d : -((-a + d / 2) / d); }
 
+// Causal activity (amode 1/2, GSR7/GSR8): instead of the base's activity,
+// 2 buckets (< 3 or not) of the mean AC magnitude (per 8x8 cell,
+// sum|AC| * 64 / n^2) of the cells along the leaf's left and upper edges, same
+// channel; amode 2 also averages in the luma magnitude of the leaf's own cells
+// (lmag, for chroma). mag (out, per cell) receives this channel's magnitudes.
+// More buckets dilute the models: 6 buckets were +0.2..+1.6% on kodim05.
+inline int bucket_act(int64_t t) { return t < 3 ? 0 : 1; }
+
 template <class Code>
-void rc5_walk(int dcpred, int64_t* q, const int32_t* sizes, int64_t bh, int64_t bw, const int32_t* act, Code code) {
+void rc5_walk(int dcpred, int64_t* q, const int32_t* sizes, int64_t bh, int64_t bw, const int32_t* act, Code code,
+              int amode = 0, int32_t* mag = nullptr, const int32_t* lmag = nullptr) {
     std::vector<Model> m;
     m.reserve(3 * 4 * 6 * 7);
     for (int i = 0; i < 3 * 4 * 6 * 7; ++i) m.emplace_back(RC_ALPHA);
     const size_t nc = size_t(bh * bw);
     std::vector<int64_t> start(nc, 0), map32(nc, 0), dres(nc, 0);
+    std::vector<int32_t> own(nc, 0);
+    if (!mag) mag = own.data();
     int64_t pos = 0;
     auto leaf = [&](int64_t cy, int64_t cx, int n) {
         const int si = n == 8 ? 0 : n == 16 ? 1 : 2;
         const Rc5Size& T = rc5_size(si);
         const int64_t c = n / 8, cell = cy * bw + cx;
         int a = 0;
-        for (int64_t y = 0; y < c; ++y)
-            for (int64_t x = 0; x < c; ++x) a = std::max(a, int(act[(cy + y) * bw + cx + x]));
+        if (amode == 0) {
+            for (int64_t y = 0; y < c; ++y)
+                for (int64_t x = 0; x < c; ++x) a = std::max(a, int(act[(cy + y) * bw + cx + x]));
+        } else {
+            int64_t s = 0, k = 0;
+            if (cx > 0) for (int64_t y = 0; y < c; ++y, ++k) s += mag[(cy + y) * bw + cx - 1];
+            if (cy > 0) for (int64_t x = 0; x < c; ++x, ++k) s += mag[(cy - 1) * bw + cx + x];
+            if (amode == 2 && lmag) {
+                int64_t l = 0;
+                for (int64_t y = 0; y < c; ++y)
+                    for (int64_t x = 0; x < c; ++x) l += lmag[(cy + y) * bw + cx + x];
+                l /= c * c;
+                a = bucket_act(k ? ((s + k / 2) / k + l + 1) / 2 : l);
+            } else {
+                a = bucket_act(k ? (s + k / 2) / k : 0);
+            }
+        }
         const bool hl = cx > 0, hu = cy > 0;
         const bool sl = hl && sizes[cell - 1] == n, su = hu && sizes[cell - bw] == n;
         int64_t* blk = q + pos;
@@ -457,8 +483,14 @@ void rc5_walk(int dcpred, int64_t* q, const int32_t* sizes, int64_t bh, int64_t 
                 if (T.nb[size_t(k)][size_t(j)] >= 0) s += iabs(blk[T.nb[size_t(k)][size_t(j)]]);
             code(m[size_t(((si * 4 + T.band[size_t(k)]) * 6 + a) * 7 + bucket7(s))], blk[k], int64_t(0));
         }
+        int64_t sa = 0;
+        for (int k = 1; k < n * n; ++k) sa += iabs(blk[k]);
+        const int32_t cm = int32_t(std::min<int64_t>(sa * 64 / (int64_t(n) * n), 1 << 30));
         for (int64_t y = 0; y < c; ++y)
-            for (int64_t x = 0; x < c; ++x) start[size_t(cell + y * bw + x)] = pos;
+            for (int64_t x = 0; x < c; ++x) {
+                start[size_t(cell + y * bw + x)] = pos;
+                mag[cell + y * bw + x] = cm;
+            }
         pos += int64_t(n) * n;
     };
     for (int64_t ay = 0; ay < bh; ay += 4)
@@ -526,13 +558,18 @@ __declspec(dllexport) void rc5_part_get(void* d, int32_t* sizes, int64_t bh, int
     std::memset(sizes, 0, size_t(bh * bw) * sizeof(int32_t));
     rc5_part_walk(sizes, bh, bw, true, [p](Model& m, int64_t& b) { b = p->sym(m); });
 }
+__declspec(dllexport) void rc5_put_x(void* e, int dcpred, const int64_t* q, const int32_t* sizes, int64_t bh, int64_t bw,
+                                     const int32_t* act, int amode, int32_t* mag, const int32_t* lmag) {
+    Enc* p = static_cast<Enc*>(e);
+    rc5_walk(dcpred, const_cast<int64_t*>(q), sizes, bh, bw, act, [p](Model& m, int64_t& v, int64_t) { put_level(p, m, v); },
+             amode, mag, lmag);
+}
 __declspec(dllexport) void rc5_put(void* e, int dcpred, const int64_t* q, const int32_t* sizes, int64_t bh, int64_t bw,
                                    const int32_t* act) {
-    Enc* p = static_cast<Enc*>(e);
-    rc5_walk(dcpred, const_cast<int64_t*>(q), sizes, bh, bw, act, [p](Model& m, int64_t& v, int64_t) { put_level(p, m, v); });
+    rc5_put_x(e, dcpred, q, sizes, bh, bw, act, 0, nullptr, nullptr);
 }
-__declspec(dllexport) void rc5_get(void* d, int dcpred, int64_t* q, const int32_t* sizes, int64_t bh, int64_t bw,
-                                   const int32_t* act) {
+__declspec(dllexport) void rc5_get_x(void* d, int dcpred, int64_t* q, const int32_t* sizes, int64_t bh, int64_t bw,
+                                     const int32_t* act, int amode, int32_t* mag, const int32_t* lmag) {
     Dec* p = static_cast<Dec*>(d);
     std::memset(q, 0, size_t(bh * bw) * 64 * sizeof(int64_t));
     rc5_walk(dcpred, q, sizes, bh, bw, act, [p](Model& m, int64_t& v, int64_t) {
@@ -544,10 +581,22 @@ __declspec(dllexport) void rc5_get(void* d, int dcpred, int64_t* q, const int32_
             a = 15 + int64_t(x) - 1;
         }
         v = (a && p->raw(1)) ? -a : a;
-    });
+    }, amode, mag, lmag);
 }
+__declspec(dllexport) void rc5_get(void* d, int dcpred, int64_t* q, const int32_t* sizes, int64_t bh, int64_t bw,
+                                   const int32_t* act) {
+    rc5_get_x(d, dcpred, q, sizes, bh, bw, act, 0, nullptr, nullptr);
+}
+__declspec(dllexport) void rc5_put_rdo_x(void* e, int dcpred, const double* x, int64_t* q, const int32_t* sizes, int64_t bh,
+                                         int64_t bw, const int32_t* act, double lam, int amode, int32_t* mag,
+                                         const int32_t* lmag);
 __declspec(dllexport) void rc5_put_rdo(void* e, int dcpred, const double* x, int64_t* q, const int32_t* sizes, int64_t bh,
                                        int64_t bw, const int32_t* act, double lam) {
+    rc5_put_rdo_x(e, dcpred, x, q, sizes, bh, bw, act, lam, 0, nullptr, nullptr);
+}
+__declspec(dllexport) void rc5_put_rdo_x(void* e, int dcpred, const double* x, int64_t* q, const int32_t* sizes, int64_t bh,
+                                         int64_t bw, const int32_t* act, double lam, int amode, int32_t* mag,
+                                         const int32_t* lmag) {
     Enc* p = static_cast<Enc*>(e);
     int64_t k = 0;
     rc5_walk(dcpred, q, sizes, bh, bw, act, [&](Model& m, int64_t& v, int64_t off) {
@@ -561,6 +610,6 @@ __declspec(dllexport) void rc5_put_rdo(void* e, int dcpred, const double* x, int
         }
         v = xv < 0 ? -best : best;
         put_level(p, m, v);
-    });
+    }, amode, mag, lmag);
 }
 }
