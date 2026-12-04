@@ -5,7 +5,9 @@ Same file header as GSR3 (gsimg/resid.py); the picture is padded to whole
 per quadrant "split 16", ac_native.cpp rc5_part_put), then the three
 channels' coefficients (rc5_put). GSR6 adds DC prediction (MED across
 sizes, in 32x32 units). GSR7 / GSR8 are GSR5 / GSR6 with causal activity
-(amode 2, rc5_put_x). The encoder picks the partition by an estimated
+(amode 2, rc5_put_x). GSR9 / GSRA are GSR7 / GSR8 with the mixing coder
+(amode 3, gsq_cpp/mix.hpp, rc9_*): binarised levels, logistic mixing of 8
+contexts incl. the luma / Co coefficient, context-coded signs. The encoder picks the partition by an estimated
 rate-distortion cost summed over Y, Co and Cg (ideal adaptive code lengths
 per size, as in exp_blocksize.py); the decoder only follows it. Deblocking
 runs on block edges only (not inside a 16x16 or 32x32 block).
@@ -28,7 +30,10 @@ if ac.NATIVE:
                          ("rc5_put_rdo", [_v, _i, _v, _v, _v, _l, _l, _v, _d]),
                          ("rc5_put_x", [_v, _i, _v, _v, _l, _l, _v, _i, _v, _v]),
                          ("rc5_get_x", [_v, _i, _v, _v, _l, _l, _v, _i, _v, _v]),
-                         ("rc5_put_rdo_x", [_v, _i, _v, _v, _v, _l, _l, _v, _d, _i, _v, _v])):
+                         ("rc5_put_rdo_x", [_v, _i, _v, _v, _v, _l, _l, _v, _d, _i, _v, _v]),
+                         ("rc9_put", [_v, _i, _i, _v, _v, _v, _v, _l, _l, _v, _v]),
+                         ("rc9_get", [_v, _i, _i, _v, _v, _v, _v, _l, _l, _v, _v]),
+                         ("rc9_put_rdo", [_v, _i, _i, _v, _v, _v, _v, _v, _l, _l, _v, _v, _d])):
         _fn = getattr(ac._lib, _name)
         _fn.restype = None
         _fn.argtypes = _args
@@ -187,7 +192,8 @@ def edge_masks(lv, H, W):
 def put(enc, coefs, steps, size, act, dcpred, rdo, deadzone, amode=0):
     """coefs: 3 flat coding-order arrays. Codes partition + channels; returns levels.
     amode 0: activity from act (the base); 1: causal, from the left/upper leaves'
-    coefficients; 2: as 1, chroma also uses the luma of the same cells (GSR7/8)."""
+    coefficients; 2: as 1, chroma also uses the luma of the same cells (GSR7/8);
+    3: as 2 with the mixing coder (GSR9/GSRA)."""
     bh, bw = size.shape
     ac._lib.rc5_part_put(enc.h, size.ctypes.data, bh, bw)
     qs, mags = [], []
@@ -195,8 +201,18 @@ def put(enc, coefs, steps, size, act, dcpred, rdo, deadzone, amode=0):
         x = np.ascontiguousarray(coefs[ch] / steps[ch])
         q = np.zeros(len(x), np.int64)
         mag = np.zeros(bh * bw, np.int32)
-        lm = mags[0].ctypes.data if (amode == 2 and ch > 0) else None
-        if rdo is not None:
+        lm = mags[0].ctypes.data if (amode >= 2 and ch > 0) else None
+        if amode == 3:
+            qy = qs[0].ctypes.data if ch > 0 else None
+            qc = qs[1].ctypes.data if ch == 2 else None
+            if rdo is not None:
+                ac._lib.rc9_put_rdo(enc.h, int(dcpred), ch, x.ctypes.data, q.ctypes.data, qy, qc, size.ctypes.data,
+                                    bh, bw, mag.ctypes.data, lm, float(rdo))
+            else:
+                q = np.ascontiguousarray((np.sign(x) * np.floor(np.abs(x) + 0.5 - deadzone)).astype(np.int64))
+                ac._lib.rc9_put(enc.h, int(dcpred), ch, q.ctypes.data, qy, qc, size.ctypes.data, bh, bw,
+                                mag.ctypes.data, lm)
+        elif rdo is not None:
             ac._lib.rc5_put_rdo_x(enc.h, int(dcpred), x.ctypes.data, q.ctypes.data, size.ctypes.data, bh, bw,
                                   act.ctypes.data, float(rdo), amode, mag.ctypes.data, lm)
         else:
@@ -215,7 +231,13 @@ def get(dec, bh, bw, act, dcpred, amode=0):
     for ch in range(3):
         q = np.zeros(bh * bw * 64, np.int64)
         mag = np.zeros(bh * bw, np.int32)
-        lm = mags[0].ctypes.data if (amode == 2 and ch > 0) else None
+        lm = mags[0].ctypes.data if (amode >= 2 and ch > 0) else None
+        if amode == 3:
+            ac._lib.rc9_get(dec.h, int(dcpred), ch, q.ctypes.data, qs[0].ctypes.data if ch > 0 else None,
+                            qs[1].ctypes.data if ch == 2 else None, size.ctypes.data, bh, bw, mag.ctypes.data, lm)
+            qs.append(q)
+            mags.append(mag)
+            continue
         ac._lib.rc5_get_x(dec.h, int(dcpred), q.ctypes.data, size.ctypes.data, bh, bw, act.ctypes.data,
                           amode, mag.ctypes.data, lm)
         qs.append(q)

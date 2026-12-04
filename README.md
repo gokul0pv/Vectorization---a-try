@@ -18,7 +18,7 @@ What you get from storing shapes:
 > - **Rendered and artistic images:** **10–50% smaller** than the best of them at high quality; on some, none of them reaches our quality at any size.
 > - **Text screenshots:** about **5% smaller than AVIF** at 44–46 dB. That's down from 6× bigger before the symbol layer. Our files are still 7–8% bigger than JPEG XL's.
 > - **UI screens and charts:** **2–4× AVIF's size**, down from 7–8×, but 15–40% smaller than lossy JPEG XL.
-> - **Natural photos:** blobs alone are 2.2× AVIF's size on Kodak. Our own residual coder with 8×8–32×32 transforms (GSR8) is **9.7% smaller than AVIF and 22.4% smaller than JPEG XL** over all 24 Kodak photos (smaller than AVIF on all 24), both at their default encoder settings. A slow AVIF encode (speed 2) is still about 6% smaller than ours. Honest catch: on photos this comes from the coder with *no* blob base; the blobs do not help there ([details](docs/FOLLOWUP.md#gsr5--gsr6-88-1616-and-3232-transforms)).
+> - **Natural photos:** blobs alone are 2.2× AVIF's size on Kodak. Our own residual coder with 8×8–32×32 transforms and a context-mixing entropy coder (GSRA) is **16.2% smaller than AVIF and 28.3% smaller than JPEG XL** over all 24 Kodak photos (smaller than both on all 24), both at their default encoder settings, and 1.9% smaller than a slow AVIF encode (speed 2) on the tuning pictures. Honest catch: on photos this comes from the coder with *no* blob base; the blobs do not help there ([details](docs/FOLLOWUP.md#gsr9--gsra-a-mixing-coefficient-coder-4-december)).
 
 The [1 December follow-up](docs/FOLLOWUP.md#1-december-2026-follow-up) adds a native coder, faster quantisation training, a better training rate model and gradient boxes, and records five ideas that did not pay off. The [30 November follow-up](docs/FOLLOWUP.md) covers the GSQ5 compact header, GPU quantization, rounded and gradient boxes, photo residuals, spatial attribute coding, and a Cool-chic 5.0 comparison.
 
@@ -101,12 +101,13 @@ flowchart TB
     G4[GSR4 DC prediction:<br/>photos −5.0% vs AVIF,<br/>−18.6% vs JPEG XL<br/>(no blob base needed)]:::done
     G6[GSR6 8/16/32 transforms:<br/>photos −9.3% vs AVIF,<br/>−22% vs JPEG XL<br/>(+7% vs slow AVIF)]:::done
     G8[GSR8 causal activity context:<br/>photos −9.7% vs AVIF,<br/>−22.4% vs JPEG XL<br/>(+6% vs slow AVIF)]:::done
-    N4[Next · Catch slow AVIF;<br/>make blobs pay on photos]:::next
+    GA[GSRA context-mixing coder:<br/>photos −16.2% vs AVIF,<br/>−28.3% vs JPEG XL,<br/>−1.9% vs slow AVIF]:::done
+    N4[Next · Make blobs pay on photos;<br/>posters and flat art]:::next
     X1[Tried and dropped:<br/>codebook hopping, 2-stage codebooks,<br/>neighbour, colour, tile and spatial context,<br/>learned blob shapes, short fits,<br/>texture pyramid, half-size warm start,<br/>AVIF residual and AVIF+blobs hybrids,<br/>intra prediction, chroma from luma]:::drop
 
     I --> V1 --> V2 --> V5 --> V6
     V5 --> S1
-    V6 --> SY --> BX --> FU --> D1 --> D2 --> G4 --> G6 --> G8 --> NOW
+    V6 --> SY --> BX --> FU --> D1 --> D2 --> G4 --> G6 --> G8 --> GA --> NOW
     V6 --> SP --> FU
     V2 -.- X1
     NOW -.-> N4
@@ -128,7 +129,7 @@ flowchart TB
 |---|---|
 | 3D renders, glossy or colourful art | ✅ **11–50% smaller** than AVIF at high quality; JPEG XL is far behind on these. At low quality AVIF wins. |
 | Smooth photos (sky, landscape) | ➖ ours 7–21% bigger than JPEG XL at high quality; AVIF much smaller at low quality |
-| Natural camera photos | ❌ blobs alone 20–70% bigger than the best of them; ✅ the GSR8 residual coder without blobs is 9.7% smaller than default-speed AVIF and 22% smaller than JPEG XL on Kodak; ❌ about 6% bigger than slow (speed 2) AVIF; blob bases add nothing on photos |
+| Natural camera photos | ❌ blobs alone 20–70% bigger than the best of them; ✅ the GSRA residual coder without blobs is 16.2% smaller than default-speed AVIF and 28% smaller than JPEG XL on Kodak, and 1.9% smaller than slow (speed 2) AVIF; ❌ blob bases add nothing on photos |
 | Text documents | ✅ about 5% smaller than AVIF at 44–46 dB; ❌ 7–18% bigger than JPEG XL |
 | UI screens, charts | ❌ 2–4× AVIF; ✅ 15–40% smaller than lossy JPEG XL |
 

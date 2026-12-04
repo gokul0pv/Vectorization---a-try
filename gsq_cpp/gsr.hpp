@@ -1,4 +1,4 @@
-// gsr.hpp - decoder for GSR2 to GSR8 files (gsimg/resid.py): a .gsq blob base plus a
+// gsr.hpp - decoder for GSR2 to GSRA files (gsimg/resid.py): a .gsq blob base plus a
 // DCT residual coded with the base as side information. C++17, needs gsq.hpp.
 //
 //   int w, h;  std::vector<uint8_t> rgb = gsr::decode(bytes, &w, &h);   // 8-bit RGB
@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "gsq.hpp"
+#include "mix.hpp"
 
 namespace gsr {
 namespace detail {
@@ -322,18 +323,31 @@ inline void place(const std::vector<int64_t>& q, const std::vector<Leaf>& lv, do
     }
 }
 
+// GSR9 / GSRA: gsq_cpp/mix.hpp drives this decoder bit by bit.
+struct MixIO {
+    gsq::detail::Decoder* d;
+    static constexpr bool DEC = true;
+    int bit(int p1, int) {
+        const int y = d->value(4096) < uint64_t(p1) ? 1 : 0;
+        if (y) d->narrow(0, uint64_t(p1), 4096);
+        else d->narrow(uint64_t(p1), 4096, 4096);
+        return y;
+    }
+    uint64_t raw(uint64_t, int k) { return uint64_t(d->raw(unsigned(k))); }
+};
+
 template <class V> V rd(const uint8_t* p) { V v; std::memcpy(&v, p, sizeof v); return v; }
 }  // namespace detail
 
 inline std::vector<uint8_t> decode(const std::vector<uint8_t>& buf, int* out_w, int* out_h) {
     using namespace detail;
     const size_t HEAD = 4 + 2 + 2 + 4 + 4 + 5 * 4 + 4;
-    int scheme = -1;   // 0..2 = GSR2..GSR4 (8x8); 3..6 = GSR5..GSR8 (8/16/32 quadtree; 6/8 DC prediction, 7/8 causal activity)
-    const char* names[7] = {"GSR2", "GSR3", "GSR4", "GSR5", "GSR6", "GSR7", "GSR8"};
+    int scheme = -1;   // 0..2 = GSR2..GSR4 (8x8); 3..8 = GSR5..GSRA (8/16/32 quadtree; 4/6/8 DC prediction, 5/6 causal activity, 7/8 mixing coder)
+    const char* names[9] = {"GSR2", "GSR3", "GSR4", "GSR5", "GSR6", "GSR7", "GSR8", "GSR9", "GSRA"};
     if (buf.size() >= HEAD)
-        for (int i = 0; i < 7; ++i)
+        for (int i = 0; i < 9; ++i)
             if (std::memcmp(buf.data(), names[i], 4) == 0) scheme = i;
-    if (scheme < 0) throw std::runtime_error("not a GSR2..GSR8 file");
+    if (scheme < 0) throw std::runtime_error("not a GSR2..GSRA file");
     const bool tree = scheme >= 3;
     const int pad = tree ? 32 : 8;
     const uint8_t* p = buf.data();
@@ -387,11 +401,22 @@ inline std::vector<uint8_t> decode(const std::vector<uint8_t>& buf, int* out_w, 
             for (int y = 0; y < lv[i].n / 8; ++y)
                 for (int x = 0; x < lv[i].n / 8; ++x) ids[size_t(lv[i].cy + y) * size_t(bwi) + size_t(lv[i].cx + x)] = int(i);
         std::vector<int32_t> mags[3];
+        std::vector<int64_t> qs[3];
+        const bool dcp = scheme == 4 || scheme == 6 || scheme == 8;
         for (int ch = 0; ch < 3; ++ch) {
             const double s = ch == 0 ? double(s0) : double(s1);
-            std::vector<int64_t> q;
-            coefficients5(d, q, sz, lv, bwi, act, scheme == 4 || scheme == 6, scheme >= 5 ? 2 : 0, mags[ch],
-                          ch > 0 ? &mags[0] : nullptr);
+            std::vector<int64_t>& q = qs[ch];
+            if (scheme >= 7) {
+                q.assign(sz.size() * 64, 0);
+                mags[ch].assign(sz.size(), 0);
+                MixIO io{&d};
+                gsmix::Model M;
+                gsmix::walk(M, io, dcp ? 1 : 0, ch, q.data(), ch > 0 ? qs[0].data() : nullptr, ch == 2 ? qs[1].data() : nullptr,
+                            sz.data(), bh, bwi, mags[ch].data(), ch > 0 ? mags[0].data() : nullptr,
+                            [](const gsmix::Feat&, int64_t, int64_t) { return int64_t(0); });
+            } else {
+                coefficients5(d, q, sz, lv, bwi, act, dcp, scheme >= 5 ? 2 : 0, mags[ch], ch > 0 ? &mags[0] : nullptr);
+            }
             res[ch].assign(px, 0.0);
             place(q, lv, s, res[ch], W);
             deblock(res[ch], H, W, s, &ids);

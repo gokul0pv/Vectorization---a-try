@@ -407,3 +407,45 @@ Tuning set (6 Kodak pictures, no base, BD-rate vs AVIF): GSR5/6 −5.33%; 6 buck
 Against AVIF at speed 2 (`exp_avif_speed.py`, 6 tuning pictures): **+6.2%** (GSR6 +6.9%); against the default speed 6 −3.6%.
 
 Python and C++ decoders are exact on every test file (`test_gsr2.py`); GSR2..GSR6 files still decode.
+
+## GSR9 / GSRA: a mixing coefficient coder (4 December)
+
+GSR3..GSR8 code each level with one adaptive 16-symbol model picked from 504 contexts, and the sign as a raw bit. GSR9 / GSRA (GSR7 / GSR8 with `resid.AMODE = 3`) replace that coder; partition, transforms, quantisation and filtering are unchanged.
+
+- each level is binarised: a > 0, a > 1, … a > 14, then Exp-Golomb of a − 15 in raw bits, then the sign
+- each yes/no decision mixes the predictions of 9 adaptive counters looked up under different contexts (logistic mixing, as in PAQ-family coders): two weight sets, one picked by size/frequency band, one by how far this frequency is past the neighbours' last nonzero, are averaged, then an APM stage corrects the result
+- contexts use only decoded data: leaf size, frequency, in-block neighbours, the same coefficient in the left/upper leaves (same size, and mapped into a leaf of another size), the causal activity of GSR7/8, the distance past the last nonzero of the neighbours and of the luma leaf, and **for chroma the same coefficient in the luma leaf (and for Cg in the Co leaf)**: Y, Co and Cg share the partition and the coding order, so it is free side information
+- signs mix 6 counters: signs of the same coefficient in the neighbour leaves, in luma/Co, and of the in-block neighbours
+- integer arithmetic only, in one header (`gsq_cpp/mix.hpp`) used by both the encoder (`gsimg/ac_native.cpp` `rc9_*`) and the C++ decoder (`gsr.hpp`), so they cannot drift; rate–distortion quantisation uses the live model's bit estimates (λ 0.075)
+
+Design study (`exp_mixcoder.py` / `exp_mixcoder.cpp`, ideal code lengths on GSR8's own levels, 6 tuning pictures × 5 steps, whole-file change):
+
+| | |
+|---|---|
+| 6 inputs, binarised + mixing | −3.65% |
+| learning rate 0.006, counter limit 127 | −4.17% |
+| + last-nonzero distance input, APM | −4.48% |
+| + context-coded signs | −5.37% |
+| + second weight set | −5.50% |
+| + neighbour of any size | **−5.56%** |
+
+A fast-adapting duplicate counter gave nothing. The gain is largest for chroma (Cg −10..−30%) and at low rates; real files gain more than the estimate because rate–distortion quantisation works with the better model.
+
+Tuning set (6 Kodak pictures, no base, BD-rate): GSR8 −5.96% vs AVIF / −25.0% vs JPEG XL → **GSRA −12.89% / −30.84%** (RD λ 0.05 −12.48%, 0.06 −12.71%; partition λ 0.015 / 0.05 no better than 0.03).
+
+**All 24 Kodak pictures, real files** (`exp_gsr2.py`, now 8 pictures at a time, AVIF / JPEG XL curves cached):
+
+| Curve | vs AVIF | vs JPEG XL |
+|---|---|---|
+| no base | **−16.2%** (24/24; GSR8 −9.7%) | **−28.3%** (24/24; GSR8 −22.4%) |
+| 1,600-blob base | −5.3% (20/24) | −17.5% (24/24) |
+| 8,000-blob base | +9.2% (5/24) | +1.0% (10/24) |
+| best base per rate | −15.0% (24/24) | −27.1% (24/24) |
+
+No base: best kodim23 −26.4%, kodim16 −22.0%, kodim09 −21.6%; closest kodim08 −6.4%, kodim05 −7.7%.
+
+**The 8 held-out open pictures** (`exp_gsr_open.py`): no base −13.4% vs AVIF (smaller on 7/8; GSR8 −5.3%) and −29.2% vs JPEG XL (8/8). The poster (`commons_14`) went from +35.6% to +10.3%; the Moon is −44%.
+
+**Against slow AVIF** (`exp_avif_speed.py`, speed 2, 6 tuning pictures): **−1.9%** (GSR8 +6.2%); smaller on 4 of 6 (kodim02 +3.1%, kodim05 +8.4%). Against the default speed 6: −11.0%.
+
+Cost: encode about 1.2× and decode about 2× GSR8's time (Kodak, Python driver: 1.7 s / 0.25 s). Python and C++ decoders are exact on every test file (`test_gsr2.py`, now also covering GSR8); GSR2..GSR8 files still decode.

@@ -8,6 +8,8 @@
 #include <array>
 #include <vector>
 
+#include "../gsq_cpp/mix.hpp"   // GSR9 / GSRA coefficient coder (shared with the C++ decoder)
+
 namespace {
 constexpr uint64_t FULL = 1ull << 32, HALF = 1ull << 31, QUARTER = 1ull << 30, MASK = FULL - 1;
 constexpr uint64_t INC = 24;
@@ -611,5 +613,74 @@ __declspec(dllexport) void rc5_put_rdo_x(void* e, int dcpred, const double* x, i
         v = xv < 0 ? -best : best;
         put_level(p, m, v);
     }, amode, mag, lmag);
+}
+}
+
+// ---- GSR9 / GSRA: binarised levels with logistic mixing (gsq_cpp/mix.hpp) ----
+// One call per channel; q is in/out (coding order). qy / qco: the luma / Co
+// levels already coded (nullptr for luma / for Co). mag (out) / lmag as rc5_*.
+namespace {
+struct EncIO {
+    Enc* e;
+    static constexpr bool DEC = false;
+    int bit(int p1, int y) {
+        if (y) e->code(0, uint64_t(p1), 4096);
+        else e->code(uint64_t(p1), 4096, 4096);
+        return y;
+    }
+    uint64_t raw(uint64_t v, int k) { e->raw(v, k); return v; }
+};
+struct DecIO {
+    Dec* d;
+    static constexpr bool DEC = true;
+    int bit(int p1, int) {
+        const int y = d->value(4096) < uint64_t(p1) ? 1 : 0;
+        if (y) d->narrow(0, uint64_t(p1), 4096);
+        else d->narrow(uint64_t(p1), 4096, 4096);
+        return y;
+    }
+    uint64_t raw(uint64_t, int k) { return d->raw(k); }
+};
+}
+
+extern "C" {
+__declspec(dllexport) void rc9_put(void* e, int dcpred, int ch, int64_t* q, const int64_t* qy, const int64_t* qco,
+                                   const int32_t* sizes, int64_t bh, int64_t bw, int32_t* mag, const int32_t* lmag) {
+    EncIO io{static_cast<Enc*>(e)};
+    gsmix::Model M;
+    std::vector<int64_t> src(q, q + bh * bw * 64);
+    gsmix::walk(M, io, dcpred, ch, q, qy, qco, sizes, bh, bw, mag, lmag,
+                [&](const gsmix::Feat&, int64_t idx, int64_t off) { return src[size_t(idx)] - off; });
+}
+__declspec(dllexport) void rc9_get(void* d, int dcpred, int ch, int64_t* q, const int64_t* qy, const int64_t* qco,
+                                   const int32_t* sizes, int64_t bh, int64_t bw, int32_t* mag, const int32_t* lmag) {
+    DecIO io{static_cast<Dec*>(d)};
+    gsmix::Model M;
+    std::memset(q, 0, size_t(bh * bw) * 64 * sizeof(int64_t));
+    gsmix::walk(M, io, dcpred, ch, q, qy, qco, sizes, bh, bw, mag, lmag,
+                [](const gsmix::Feat&, int64_t, int64_t) { return int64_t(0); });
+}
+// Rate-distortion quantisation: x = coefficients / step (coding order); for
+// each level choose round(|x|) or one less by (|x| - level)^2 + lam * bits,
+// bits estimated from the live mixing model. Chosen levels go to q.
+__declspec(dllexport) void rc9_put_rdo(void* e, int dcpred, int ch, const double* x, int64_t* q, const int64_t* qy,
+                                       const int64_t* qco, const int32_t* sizes, int64_t bh, int64_t bw, int32_t* mag,
+                                       const int32_t* lmag, double lam) {
+    EncIO io{static_cast<Enc*>(e)};
+    gsmix::Model M;
+    gsmix::walk(M, io, dcpred, ch, q, qy, qco, sizes, bh, bw, mag, lmag,
+                [&](const gsmix::Feat& f, int64_t idx, int64_t off) -> int64_t {
+                    const double xv = x[idx] - double(off), ax = std::fabs(xv);
+                    const int64_t r = int64_t(std::floor(ax + 0.5));
+                    int64_t best = r;
+                    if (r > 0) {
+                        double cr, cr1;
+                        gsmix::level_costs(M, f, r, xv < 0, cr, cr1);
+                        const double c0 = (ax - double(r)) * (ax - double(r)) + lam * cr;
+                        const double c1 = (ax - double(r - 1)) * (ax - double(r - 1)) + lam * cr1;
+                        if (c1 < c0) best = r - 1;
+                    }
+                    return xv < 0 ? -best : best;
+                });
 }
 }

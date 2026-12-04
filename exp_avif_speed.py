@@ -1,7 +1,7 @@
 """How much does AVIF's encoder speed setting matter for our comparison?
 All other results use Pillow's default (speed 6). Here AVIF at speed 6 and at
 a slower speed (best of 4:2:0 / 4:4:4, qualities 5..100 in steps of 3) is
-compared with the tree residual coder (GSR6, now GSR8) without a base, by BD-rate, on the 6 tuning pictures.
+compared with the tree residual coder (GSR6, now GSRA) without a base, by BD-rate, on the 6 tuning pictures.
 usage: python exp_avif_speed.py [slow speed, default 2]"""
 import io
 import math

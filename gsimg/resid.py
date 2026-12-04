@@ -1,6 +1,6 @@
-"""GSR2 to GSR8: blob picture + a residual coded with the blob picture as side information.
+"""GSR2 to GSRA: blob picture + a residual coded with the blob picture as side information.
 
-File:  b"GSR8" (or b"GSR7" ... b"GSR2") | uint16 H, W | float32 step, chroma | 5 x uint32 activity edges |
+File:  b"GSRA" (or b"GSR9" ... b"GSR2") | uint16 H, W | float32 step, chroma | 5 x uint32 activity edges |
        uint32 base length | base (.gsq, any GSQ version) | arithmetic-coded residual
 The base may be empty (length 0): then the residual is coded on mid-grey.
 
@@ -21,7 +21,11 @@ gsimg/tree.py) replace the 8x8 grid with 8x8, 16x16 or 32x32 transforms
 chosen per 32x32 area; GSR6 is the one with DC prediction. GSR7 / GSR8
 (AMODE 2, the default) are GSR5 / GSR6 with a causal activity context in
 place of the base's: whether the mean AC magnitude of the decoded left/upper
-neighbours (for chroma, averaged with the same cells' luma) is under 3. A light
+neighbours (for chroma, averaged with the same cells' luma) is under 3. GSR9 /
+GSRA (AMODE 3, the default) are GSR7 / GSR8 with the mixing coder of
+gsq_cpp/mix.hpp: binarised levels and signs, each decision a logistic mix of
+adaptive counters under 8 contexts, incl. the same coefficient in the luma
+(and Co) leaf. A light
 deblocking filter (DEBLOCK) smooths the residual across block edges.
 Any size: the picture and the base are padded to whole 8x8 blocks by
 repeating their edge pixels, and the decoder crops back to H x W.
@@ -40,8 +44,8 @@ from . import ac, tree
 
 MAGIC = b"GSR3"   # GSR4 (DC prediction) is chosen per file when it is smaller; see encode()
 SCHEME = {b"GSR2": 0, b"GSR3": 1, b"GSR4": 2}
-TREE_SCHEME = {b"GSR5": (0, 0), b"GSR6": (1, 0), b"GSR7": (0, 2), b"GSR8": (1, 2)}   # gsimg/tree.py: 8/16/32 transforms (DC prediction, activity mode)
-AMODE = 2          # tree activity for new files: 0 base (GSR5/6), 1-2 causal from decoded coefficients (GSR7/8)
+TREE_SCHEME = {b"GSR5": (0, 0), b"GSR6": (1, 0), b"GSR7": (0, 2), b"GSR8": (1, 2), b"GSR9": (0, 3), b"GSRA": (1, 3)}   # gsimg/tree.py: 8/16/32 transforms (DC prediction, activity mode)
+AMODE = 3          # tree coder for new files: 0 base activity (GSR5/6), 2 causal activity (GSR7/8), 3 mixing coder (GSR9/GSRA)
 DCPRED = True     # also try GSR4 (GSR6 with TREE) and keep the smaller file
 TREE = True       # 8x8 / 16x16 / 32x32 transforms per area (GSR5..GSR8)
 HEAD = struct.Struct("<4sHHff5II")
@@ -59,6 +63,7 @@ ZZ = np.argsort((_U + _V).ravel() * 64 + _V.ravel(), kind="stable")
 BAND = np.select([(_U + _V) == 0, (_U + _V) <= 2, (_U + _V) <= 6], [0, 1, 2], 3).ravel()[ZZ].astype(np.int32)
 
 ZZ32 = ZZ.astype(np.int32)
+RDO_MIX = 0.075   # the same for the mixing coder (AMODE 3; exp_gsr2_tune: 0.04 -0.8, 0.06 -0.1 pts)
 RDO = 0.06    # lambda (squared quantiser steps per bit) for rate-distortion quantisation; None = dead-zone rounding (exp_gsr2_tune.py: -2 pts vs AVIF)
 if ac.NATIVE:
     ac._lib.rc_put2_rdo.restype = None
@@ -180,7 +185,8 @@ def encode(img, gsq=b"", step=4.0, chroma=1.15):
             size = tree.choose(res, steps, DEADZONE, dc)
             lv = tree.leaves(size)
             enc = ac.Encoder()
-            qs = tree.put(enc, [tree.gather(res[ch], lv) for ch in range(3)], steps, size, act, dc, RDO, DEADZONE,
+            rdo = RDO_MIX if (AMODE == 3 and RDO is not None) else RDO
+            qs = tree.put(enc, [tree.gather(res[ch], lv) for ch in range(3)], steps, size, act, dc, rdo, DEADZONE,
                           AMODE)
             data = enc.finish()
             if best is None or len(data) < len(best[1]):
