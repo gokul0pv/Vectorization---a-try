@@ -1,8 +1,8 @@
 """One encoder for every picture: GSH1 (gsimg/hybrid.py encode_auto: per
 step, the best by SSE + 0.12 * step^2 * bits of four tile masks - tiles where
 under 50% / 70% of the pixels repeat their left or upper neighbour, all tiles,
-none - photo tiles to the GSRC transform coder, the rest to the GSP2
-colour-index coder), real files, BD-rate against AVIF and against GSP2 and GSRC alone,
+none - photo tiles to the GSRC transform coder, the rest to the GSP
+colour-index coder), real files, BD-rate against AVIF and against GSP and GSRC alone,
 on synthetic and real-renderer screenshots, Kodak photos and open pictures.
 usage: python exp_auto.py"""
 import json
@@ -20,7 +20,9 @@ from gsimg import hybrid, resid
 
 STEPS = (0.8, 1.2, 1.6, 2.4, 3.5, 5.0, 7.0, 10.0, 14.0, 20.0, 28.0, 40.0)
 PICS = ([("syn", n, ROOT / "testimgs" / f"{n}.png") for n in ("doc", "chart", "ui", "ui2")]
-        + [("real", p.stem, p) for p in sorted((ROOT / "testimgs" / "real").glob("*.png"))]
+        + [("real", p.stem, p) for p in sorted((ROOT / "testimgs" / "real").glob("*.png")) if p.stem[:3] in ("qt_", "mpl")]
+        + [("web", p.stem, p) for p in sorted((ROOT / "testimgs" / "real").glob("web_*.png"))]
+        + [("ctype", p.stem, p) for p in sorted((ROOT / "testimgs" / "real").glob("ct_*.png"))]
         + [("photo", n, ROOT / "kodak" / f"{n}.png") for n in ("kodim05", "kodim20", "kodim23")]
         + [("open", n, OUT / f"{n}_orig.png") for n in ("commons_07", "commons_14", "nasa_19")])
 
@@ -53,9 +55,9 @@ def main():
         r = dict(kind=kind, photo_tiles=frac, vs_avif=bd_rate(avif, gsh), vs_gsp=bd_rate(gsp, gsh), vs_gsrc=bd_rate(gsrc, gsh),
                  gsp_vs_avif=bd_rate(avif, gsp), gsrc_vs_avif=bd_rate(avif, gsrc), gsh=gsh)
         rows[name] = r
-        print(f"{kind:5s} {name:17s} photo tiles {frac:4.0%} | GSH1 vs AVIF {f(r['vs_avif'])} (GSP2 {f(r['gsp_vs_avif'])}, "
-              f"GSRC {f(r['gsrc_vs_avif'])}) | vs GSP2 {f(r['vs_gsp'])} vs GSRC {f(r['vs_gsrc'])}", flush=True)
-    for kind in ("syn", "real", "photo", "open"):
+        print(f"{kind:5s} {name:17s} photo tiles {frac:4.0%} | GSH1 vs AVIF {f(r['vs_avif'])} (GSP3 {f(r['gsp_vs_avif'])}, "
+              f"GSRC {f(r['gsrc_vs_avif'])}) | vs GSP3 {f(r['vs_gsp'])} vs GSRC {f(r['vs_gsrc'])}", flush=True)
+    for kind in ("syn", "real", "web", "ctype", "photo", "open"):
         v = [r["vs_avif"] for r in rows.values() if r["kind"] == kind and r["vs_avif"] is not None]
         print(f"{kind}: GSH1 vs AVIF mean {np.mean(v):+.1f}% (smaller on {sum(x < 0 for x in v)}/{len(v)})")
     (ROOT / "results" / "auto_gsh1.json").write_text(json.dumps(rows, indent=1) + "\n")

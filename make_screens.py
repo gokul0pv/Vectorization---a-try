@@ -3,6 +3,8 @@ testing the screenshot coder: Qt widgets with Windows system fonts and
 matplotlib charts. Writes testimgs/real/*.png.
   python make_screens.py qt    (needs PySide6; run with a Python that has it)
   python make_screens.py mpl   (needs matplotlib)
+  python make_screens.py web   (QtWebEngine: Chromium pages from the HTML below)
+  python make_screens.py cleartype   (PySide6 + numpy + Pillow: subpixel text)
 Nothing here comes from anyone's screen: every picture is drawn from the
 text and numbers below (and one public-domain NASA photo from open_images/)."""
 import sys
@@ -232,5 +234,100 @@ def mpl():
     save(fig, "mpl_heatmap")
 
 
+CSS = """body{font-family:'Segoe UI',sans-serif;margin:0;background:#f6f8fa;color:#1f2328}
+.top{background:linear-gradient(90deg,#0b5cad,#6a3fc8);color:#fff;padding:14px 22px;font-size:20px;
+box-shadow:0 2px 8px rgba(0,0,0,.25)} .wrap{padding:18px 22px}
+.card{background:#fff;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.12);padding:14px 16px;margin:0 14px 14px 0;
+display:inline-block;width:200px;vertical-align:top} .big{font-size:30px;font-weight:600}
+.ok{color:#1a7f37}.bad{color:#cf222e} .bar{height:10px;border-radius:5px;background:#e6e9ee;margin-top:8px}
+.bar i{display:block;height:10px;border-radius:5px;background:linear-gradient(90deg,#2da44e,#7ee2a8)}
+button{background:#0b5cad;color:#fff;border:0;border-radius:6px;padding:8px 16px;font-size:14px}
+input,select{border:1px solid #c9d1d9;border-radius:6px;padding:7px;font-size:14px;width:260px}
+label{display:block;margin:12px 0 4px;font-weight:600} pre{background:#fff;border:1px solid #d0d7de;border-radius:8px;
+padding:12px;font:13px Consolas,monospace} a{color:#0b5cad}"""
+
+PAGES = {
+    "web_article": "<div class=top>Notes</div><div class=wrap>" + ARTICLE + "</div>",
+    "web_dashboard": "<div class=top>Line 3 &middot; inspection</div><div class=wrap>" + "".join(
+        f"<div class=card><div>{t}</div><div class='big {c}'>{v}</div><div class=bar><i style='width:{w}%'></i></div></div>"
+        for t, v, c, w in (("Boards today", "1,284", "", 72), ("Passed", "98.7%", "ok", 98), ("Failed", "17", "bad", 12),
+                           ("Avg. cycle", "1.12 s", "", 56), ("Camera", "online", "ok", 100), ("Light", "COM7", "", 40),
+                           ("Disk", "61%", "", 61), ("Next service", "12 days", "", 30))) + "</div>",
+    "web_form": "<div class=top>New job</div><div class=wrap><label>Name</label><input value='Board A - top side'>"
+                "<label>Camera</label><select><option>Basler, 5 MP</option></select><label>Exposure (us)</label>"
+                "<input value='12000'><label>Notes</label><input value='Check the seated parts first'><br><br>"
+                "<button>Create job</button> &nbsp; <a href='#'>Cancel</a></div>",
+    "web_code": "<div class=top>pal.py</div><div class=wrap><pre>" + CODE.replace("<", "&lt;") + "</pre></div>",
+}
+
+
+def web():
+    """Chromium (QtWebEngine) pages from the HTML above; no network."""
+    import os
+    os.environ["QT_ENABLE_HIGHDPI_SCALING"] = "0"
+    os.environ["QT_SCALE_FACTOR"] = "1"
+    from PySide6.QtCore import QEventLoop, QTimer
+    from PySide6.QtWebEngineWidgets import QWebEngineView
+    from PySide6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication(sys.argv)
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name, body in PAGES.items():
+        v = QWebEngineView()
+        v.resize(W, H)
+        loop = QEventLoop()
+        v.loadFinished.connect(lambda ok: QTimer.singleShot(800, loop.quit))
+        v.setHtml(f"<html><head><style>{CSS}</style></head><body>{body}</body></html>")
+        v.show()
+        loop.exec()
+        img = v.grab().toImage()
+        img.convertToFormat(img.Format.Format_RGB888).save(str(OUT / f"{name}.png"))
+        v.close()
+        print(name)
+
+
+def cleartype():
+    """Subpixel (ClearType-like) versions of the Qt text screens: the widget is
+    drawn 3x wider, the 3 subpixels of each pixel take R, G, B after a
+    [1 2 3 2 1] / 9 filter along the row (as LCD font filters do)."""
+    import os
+    os.environ["QT_ENABLE_HIGHDPI_SCALING"] = "0"
+    os.environ["QT_SCALE_FACTOR"] = "1"
+    import numpy as np
+    from PySide6.QtGui import QFont, QImage, QPainter
+    from PySide6.QtWidgets import QApplication, QTextBrowser
+    from pygments import highlight
+    from pygments.formatters import HtmlFormatter
+    from pygments.lexers import PythonLexer
+    app = QApplication.instance() or QApplication(sys.argv + ["-platform", "windows:darkmode=0"])
+    app.setStyle("Fusion")
+    app.setPalette(app.style().standardPalette())
+    app.setFont(QFont("Segoe UI", 9))
+    for name, html in (("ct_doc", ARTICLE), ("ct_code", highlight(CODE, PythonLexer(), HtmlFormatter(noclasses=True, style="friendly")))):
+        w = QTextBrowser()
+        w.setHtml(html)
+        w.resize(W, H)
+        w.show()
+        app.processEvents()
+        img = QImage(3 * W, H, QImage.Format_RGB888)
+        img.fill(0xFFFFFF)
+        p = QPainter(img)
+        p.scale(3, 1)
+        from PySide6.QtCore import QPoint
+        w.render(p, QPoint(0, 0))
+        p.end()
+        a = np.frombuffer(img.constBits(), np.uint8).reshape(H, img.bytesPerLine())[:, :3 * W * 3].reshape(H, 3 * W, 3)
+        lum = a.astype(np.float64).mean(2)                       # subpixel coverage
+        k = np.array([1, 2, 3, 2, 1]) / 9
+        f = np.apply_along_axis(lambda r: np.convolve(np.pad(r, 2, mode="edge"), k, "valid"), 1, lum)
+        sub = f.reshape(H, W, 3)                                 # R, G, B subpixels of each pixel
+        col = a.reshape(H, W, 3, 3).astype(np.float64).mean(2)   # the pixel's own colour
+        grey = col.mean(2, keepdims=True)
+        out = np.clip(col - grey + sub, 0, 255).round().astype(np.uint8)
+        from PIL import Image
+        Image.fromarray(out).save(OUT / f"{name}.png")
+        w.close()
+        print(name)
+
+
 if __name__ == "__main__":
-    {"qt": qt, "mpl": mpl}[sys.argv[1]]()
+    {"qt": qt, "mpl": mpl, "web": web, "cleartype": cleartype}[sys.argv[1]]()

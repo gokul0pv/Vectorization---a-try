@@ -42,6 +42,20 @@ struct CostIO {
     uint64_t raw(uint64_t v, int k) { bits += k; return v; }
 };
 
+// Forwards to the real coder and counts the bits spent (for per-pixel costs).
+template <class IO>
+struct Track {
+    IO& in;
+    double bits = 0;
+    static constexpr bool DEC = IO::DEC;
+    int bit(int p1, int y) {
+        y = in.bit(p1, y);
+        bits += gsmix::cost_tab()[size_t(y ? p1 : 4096 - p1)];
+        return y;
+    }
+    uint64_t raw(uint64_t v, int k) { bits += k; return in.raw(v, k); }
+};
+
 template <class IO>
 int cbit(Model& M, IO& io, const uint64_t* ctx, int nin, int mix, int actx, int mix2, int y) {
     Model::Pred P;
@@ -59,15 +73,15 @@ inline uint64_t hv(std::initializer_list<int64_t> v) {
 
 // Signed value: |v| > 0, > 1, ... > 14 under contexts, Exp-Golomb of |v| - 15, sign.
 template <class IO>
-int64_t code_signed(Model& M, IO& io, int kind, uint64_t c1, uint64_t c2, int64_t v, int mb = 900) {
+int64_t code_signed(Model& M, IO& io, int kind, uint64_t c1, uint64_t c2, int64_t v, int mb = 900, int salt = 0) {
     const int64_t a_in = v < 0 ? -v : v;
     int64_t a = 0;
     uint64_t ctx[4];
     for (int j = 0; j < 15; ++j) {
-        ctx[0] = hv({100, kind, j});
-        ctx[1] = hv({101, kind, j, int64_t(c1)});
-        ctx[2] = hv({102, kind, j, int64_t(c2)});
-        ctx[3] = hv({103, kind, j, int64_t(c1), int64_t(c2)});
+        ctx[0] = hv({100 + salt, kind, j});
+        ctx[1] = hv({101 + salt, kind, j, int64_t(c1)});
+        ctx[2] = hv({102 + salt, kind, j, int64_t(c2)});
+        ctx[3] = hv({103 + salt, kind, j, int64_t(c1), int64_t(c2)});
         const int y = cbit(M, io, ctx, 4, mb + kind * 16 + j, -1, -1, int(a_in > j));
         if (!y) break;
         a = j + 1;
@@ -88,22 +102,24 @@ int64_t code_signed(Model& M, IO& io, int kind, uint64_t c1, uint64_t c2, int64_
         }
     }
     if (!a) return 0;
-    ctx[0] = hv({110, kind});
-    ctx[1] = hv({111, kind, int64_t(c1)});
+    ctx[0] = hv({110 + salt, kind});
+    ctx[1] = hv({111 + salt, kind, int64_t(c1)});
     const int neg = cbit(M, io, ctx, 2, mb + 60 + kind, -1, -1, int(v < 0));
     return neg ? -a : a;
 }
 
 // rgb: H x W x 3 (encoder: the picture in, the decoded picture out; decoder:
 // output). id: H x W colour ids (output). lam: 0 = lossless (encoder).
+// pcost (optional, H x W, out): bits spent per pixel (encoder, for GSH1's tile choice).
 // skip (optional, H x W): pixels not coded here (GSH1 hybrid: coded by the
 // transform coder); they count as outside the picture and keep id -1.
 // Returns the number of colours.
 template <class IO>
-int64_t walk(IO& io, int64_t H, int64_t W, uint8_t* rgb, int32_t* id, double lam, int ver = 1,
-             const uint8_t* skip = nullptr) {
+int64_t walk(IO& io_in, int64_t H, int64_t W, uint8_t* rgb, int32_t* id, double lam, int ver = 1,
+             const uint8_t* skip = nullptr, float* pcost = nullptr) {
+    Track<IO> io{io_in};   // pcost (optional, H x W): bits spent on each pixel
     Model M;
-    const bool v2 = ver >= 2;
+    const bool v2 = ver >= 2;   // GSP2+: match model; GSP3: MED prediction of new colours
     const int SEEN = v2 ? 7 : 6, NEW = v2 ? 8 : 7, OUT = v2 ? 9 : 8, HB = v2 ? 10 : 9;   // "how" codes
     const int MS = v2 ? 1200 : 1000, MI = v2 ? 1230 : 1030, MN = v2 ? 1100 : 900;     // weight-set bases
     constexpr int TB = 20;                       // match tables: 2^TB positions
@@ -125,6 +141,7 @@ int64_t walk(IO& io, int64_t H, int64_t W, uint8_t* rgb, int32_t* id, double lam
         for (int64_t x = 0; x < W; ++x) {
             const int64_t i = y * W + x;
             uint8_t* px = rgb + i * 3;
+            const double bits0 = io.bits;
             if (skip && skip[i]) {
                 id[i] = -1;
                 how[size_t(i)] = uint8_t(OUT);
@@ -164,8 +181,18 @@ int64_t walk(IO& io, int64_t H, int64_t W, uint8_t* rgb, int32_t* id, double lam
             int lg = 0;
             while ((int64_t(1) << lg) < ns) ++lg;
             const int32_t pc = w >= 0 ? w : n;
-            const int pr0 = pc >= 0 ? cols[size_t(pc)][0] : 128, pg = pc >= 0 ? cols[size_t(pc)][1] : 128,
-                      pb = pc >= 0 ? cols[size_t(pc)][2] : 128;
+            int pred[3], act[3];   // new-colour prediction and local activity per channel
+            for (int c = 0; c < 3; ++c) {
+                pred[c] = pc >= 0 ? cols[size_t(pc)][size_t(c)] : 128;
+                act[c] = 0;
+                if (ver >= 3 && w >= 0 && n >= 0 && nw >= 0) {   // GSP3: MED of W, N, NW (as LOCO-I)
+                    const int a = cols[size_t(w)][size_t(c)], b = cols[size_t(n)][size_t(c)], d = cols[size_t(nw)][size_t(c)];
+                    pred[c] = int(gsmix::med(a, b, d));
+                    const int g = std::abs(a - d) + std::abs(b - d);
+                    act[c] = g == 0 ? 0 : g < 4 ? 1 : g < 12 ? 2 : g < 32 ? 3 : g < 96 ? 4 : 5;
+                }
+            }
+            const int pr0 = pred[0], pg = pred[1], pb = pred[2];
 
             // the three kinds of decision, as functions of the IO (real or cost estimate)
             auto cands = [&](auto& io2, int want) {
@@ -207,15 +234,74 @@ int64_t walk(IO& io, int64_t H, int64_t W, uint8_t* rgb, int32_t* id, double lam
                 }
                 return int32_t(v);
             };
-            auto newcol = [&](auto& io2, const uint8_t* p) {
-                int64_t dg = IO::DEC ? 0 : int64_t(p[1]) - pg;
-                dg = code_signed(M, io2, 0, uint64_t(hW), uint64_t(nc), dg, MN);
+            // GSP3 blend prediction: A + alpha / 16 * (B - A) for a pair of the first 4
+            // distinct neighbour colours (anti-aliased edges are such blends)
+            const int c4 = ver >= 3 ? std::min(nc, 4) : 0, npair = c4 * (c4 - 1) / 2;
+            auto pair_of = [&](int k, int& a, int& b) {
+                for (int u = 0, t = 0; u < c4; ++u)
+                    for (int v = u + 1; v < c4; ++v, ++t)
+                        if (t == k) { a = cand[u]; b = cand[v]; return; }
+            };
+            auto blend = [&](int k, int al, int* out) {
+                int a, b;
+                pair_of(k, a, b);
+                for (int c = 0; c < 3; ++c)
+                    out[c] = (cols[size_t(a)][size_t(c)] * (16 - al) + cols[size_t(b)][size_t(c)] * al + 8) >> 4;
+            };
+            // encoder: the pair and alpha whose blend is nearest (L1), as k * 17 + alpha; -1 none
+            auto best_blend = [&](const uint8_t* p) {
+                int bk = -1, be = 1 << 30;
+                for (int k = 0; k < npair; ++k)
+                    for (int al = 0; al <= 16; ++al) {
+                        int q[3];
+                        blend(k, al, q);
+                        const int e = std::abs(p[0] - q[0]) + std::abs(p[1] - q[1]) + std::abs(p[2] - q[2]);
+                        if (e < be) { be = e; bk = k * 17 + al; }
+                    }
+                return bk;
+            };
+            // bm: -1 = MED / W prediction, else k * 17 + alpha (encoder; the decoder reads it)
+            auto newcol = [&](auto& io2, const uint8_t* p, int bm) {
+                const bool v3 = ver >= 3;
+                int P[3] = {pr0, pg, pb}, salt = 0, mb = MN;
+                if (npair > 0) {
+                    uint64_t ctx[3] = {hv({60, npair}), hv({61, npair, hW, hN}), hv({62, act[1]})};
+                    const int use = cbit(M, io2, ctx, 3, 1400, -1, 1401 + std::min(hW, 9), int(bm >= 0));
+                    if (use) {
+                        int k = 0;
+                        for (; k < npair - 1; ++k) {   // which pair: unary
+                            uint64_t c2[2] = {hv({63, k, npair}), hv({64, k, npair, hW})};
+                            if (cbit(M, io2, c2, 2, 1420 + k, -1, -1, int(bm / 17 == k))) break;
+                        }
+                        int al = 0;
+                        for (int b = 4; b >= 0; --b) {   // alpha 0..16: 5 bits, MSB first
+                            const int node = (1 << (4 - b)) | (al >> (b + 1));
+                            uint64_t c3[3] = {hv({65, node}), hv({66, node, k}), hv({67, node, npair})};
+                            al |= cbit(M, io2, c3, 3, 1430 + (4 - b), -1, -1, int(((bm % 17) >> b) & 1)) << b;
+                        }
+                        blend(k, std::min(al, 16), P);
+                        salt = 1000;
+                        mb = 1300;
+                    }
+                }
+                int64_t dg = IO::DEC ? 0 : int64_t(p[1]) - P[1];
+                dg = code_signed(M, io2, 0, uint64_t(v3 ? act[1] * 16 + std::min(hW, 15) : hW), uint64_t(nc), dg, mb, salt);
                 const uint64_t ag = uint64_t(std::min<int64_t>(dg < 0 ? -dg : dg, 31));
-                int64_t dr = IO::DEC ? 0 : (int64_t(p[0]) - pr0) - dg;
-                dr = code_signed(M, io2, 1, ag, uint64_t(dg < 0), dr, MN);
-                int64_t db = IO::DEC ? 0 : (int64_t(p[2]) - pb) - dg;
-                db = code_signed(M, io2, 2, ag, uint64_t(std::min<int64_t>(dr < 0 ? -dr : dr, 31)), db, MN);
-                return std::array<uint8_t, 3>{uint8_t(pr0 + dr + dg), uint8_t(pg + dg), uint8_t(pb + db + dg)};
+                int64_t dr = IO::DEC ? 0 : (int64_t(p[0]) - P[0]) - dg;
+                dr = code_signed(M, io2, 1, ag, v3 ? uint64_t(act[0] * 2 + (dg < 0)) : uint64_t(dg < 0), dr, mb, salt);
+                int64_t db = IO::DEC ? 0 : (int64_t(p[2]) - P[2]) - dg;
+                const uint64_t ar = uint64_t(std::min<int64_t>(dr < 0 ? -dr : dr, 31));
+                db = code_signed(M, io2, 2, ag, v3 ? ar * 8 + uint64_t(act[2]) : ar, db, mb, salt);
+                return std::array<uint8_t, 3>{uint8_t(P[0] + dr + dg), uint8_t(P[1] + dg), uint8_t(P[2] + db + dg)};
+            };
+            // encoder: MED or the best blend, whichever the model codes in fewer bits
+            auto pick_mode = [&](const uint8_t* p) {
+                const int bb = npair > 0 ? best_blend(p) : -1;
+                if (bb < 0) return -1;
+                CostIO c0, c1;
+                newcol(c0, p, -1);
+                newcol(c1, p, bb);
+                return c1.bits < c0.bits ? bb : -1;
             };
 
             // encoder: what to code
@@ -265,7 +351,7 @@ int64_t walk(IO& io, int64_t H, int64_t W, uint8_t* rgb, int32_t* id, double lam
                     if (want == NEW) {
                         CostIO ce;
                         if (ns > 0) seen_bit(ce, 0);
-                        newcol(ce, px);
+                        newcol(ce, px, pick_mode(px));
                         const double j = lam * (pre + ce.bits);
                         if (j < best) { best = j; bw = NEW; bt = -1; }
                     }
@@ -282,7 +368,7 @@ int64_t walk(IO& io, int64_t H, int64_t W, uint8_t* rgb, int32_t* id, double lam
                 cid = index(io, target);
                 how[size_t(i)] = uint8_t(SEEN);
             } else {
-                const std::array<uint8_t, 3> c = newcol(io, px);
+                const std::array<uint8_t, 3> c = newcol(io, px, IO::DEC ? -1 : pick_mode(px));
                 cid = int32_t(cols.size());
                 cols.push_back(c);
                 if (!IO::DEC) {
@@ -292,6 +378,7 @@ int64_t walk(IO& io, int64_t H, int64_t W, uint8_t* rgb, int32_t* id, double lam
                 how[size_t(i)] = uint8_t(NEW);
             }
             id[i] = cid;
+            if (pcost) pcost[i] = float(io.bits - bits0);
             if (v2) {
                 mlen = (m >= 0 && m == cid) ? mlen + 1 : 0;
                 tl[size_t(hl)] = int32_t(i);

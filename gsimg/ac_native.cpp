@@ -731,13 +731,46 @@ __declspec(dllexport) void rcB_put_rdo(void* e, int dcpred, int ch, const double
 extern "C" {
 // rgb: H x W x 3 picture in, the decoded picture out. Returns the number of colours.
 __declspec(dllexport) int64_t pal_put(void* e, int64_t H, int64_t W, uint8_t* rgb, int32_t* id, double lam, int ver,
-                                        const uint8_t* skip) {
+                                        const uint8_t* skip, float* cost) {
     EncIO io{static_cast<Enc*>(e)};
-    return gspal::walk(io, H, W, rgb, id, lam, ver, skip);
+    return gspal::walk(io, H, W, rgb, id, lam, ver, skip, cost);
 }
 __declspec(dllexport) int64_t pal_get(void* d, int64_t H, int64_t W, uint8_t* rgb, int32_t* id, int ver,
                                         const uint8_t* skip) {
     DecIO io{static_cast<Dec*>(d)};
     return gspal::walk(io, H, W, rgb, id, 0.0, ver, skip);
+}
+}
+
+// ---- per-coefficient bit costs (encoder only, GSH1's tile choice) ----
+extern "C" {
+// As rcB_put_rdo; bits (out, coding order) gets the bits spent on each
+// coefficient: everything coded between one level() call and the next.
+__declspec(dllexport) void rcB_put_rdo_cost(void* e, int dcpred, int ch, const double* x, int64_t* q, const int64_t* qy,
+                                            const int64_t* qco, const int32_t* sizes, int64_t bh, int64_t bw, int32_t* mag,
+                                            const int32_t* lmag, double lam, int cs, double* bits) {
+    EncIO base{static_cast<Enc*>(e)};
+    gspal::Track<EncIO> io{base};
+    gsmix::Model M;
+    int64_t last = -1;
+    double mark = 0;
+    gsmix::walk(M, io, dcpred, ch, q, qy, qco, sizes, bh, bw, mag, lmag,
+                [&](const gsmix::Feat& f, int64_t idx, int64_t off) -> int64_t {
+                    if (last >= 0) bits[last] += io.bits - mark;
+                    last = idx;
+                    mark = io.bits;
+                    const double xv = x[idx] - double(off), ax = std::fabs(xv);
+                    const int64_t r = int64_t(std::floor(ax + 0.5));
+                    int64_t best = r;
+                    if (r > 0) {
+                        double cr, cr1;
+                        gsmix::level_costs(M, f, r, xv < 0, cr, cr1);
+                        const double c0 = (ax - double(r)) * (ax - double(r)) + lam * cr;
+                        const double c1 = (ax - double(r - 1)) * (ax - double(r - 1)) + lam * cr1;
+                        if (c1 < c0) best = r - 1;
+                    }
+                    return xv < 0 ? -best : best;
+                }, cs);
+    if (last >= 0) bits[last] += io.bits - mark;
 }
 }

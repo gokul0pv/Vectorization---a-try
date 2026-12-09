@@ -101,7 +101,7 @@ int main(int argc, char** argv) {
         std::printf("GSR, %zu bytes -> %dx%d | decode %.1f ms\n", buf.size(), w, h, ms(t0, t1));
         return 0;
     }
-    if (buf.size() >= 12 && std::memcmp(buf.data(), "GSP", 3) == 0 && (buf[3] == '1' || buf[3] == '2')) {   // uint16 H, W, float32 lam, coded pixels
+    if (buf.size() >= 12 && std::memcmp(buf.data(), "GSP", 3) == 0 && (buf[3] >= '1' && buf[3] <= '3')) {   // uint16 H, W, float32 lam, coded pixels
         uint16_t h16, w16;
         std::memcpy(&h16, buf.data() + 4, 2);
         std::memcpy(&w16, buf.data() + 6, 2);

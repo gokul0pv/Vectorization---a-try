@@ -1,4 +1,4 @@
-"""GSP1 / GSP2 round trip: the Python decoder and the C++ viewer (gsq_cpp/gsq_view.exe)
+"""GSP1 / GSP2 / GSP3 round trip: the Python decoder and the C++ viewer (gsq_cpp/gsq_view.exe)
 must both give exactly the encoder's picture, lossless (lam 0, also equal to
 the input) and lossy, on the screenshots, a render and odd sizes.
 usage: python test_gsp.py"""
@@ -16,7 +16,7 @@ cases = [(n, np.asarray(Image.open(ROOT / "testimgs" / f"{n}.png").convert("RGB"
 rib = np.asarray(Image.open(ROOT / "samples" / "ribbons" / "original.png").convert("RGB"))
 cases += [("ribbons", rib[:160, :200]), ("odd", cases[2][1][13:50, 101:154]), ("1px", cases[0][1][:1, :7])]
 for name, img in cases:
-    for magic, lam in [(m, l) for m in (b"GSP1", b"GSP2") for l in (0.0, 5.0, 60.0)]:
+    for magic, lam in [(m, l) for m in (b"GSP1", b"GSP2", b"GSP3") for l in (0.0, 5.0, 60.0)]:
         buf, rec = pal.encode(img, lam, magic)
         py = pal.decode(buf)
         assert np.array_equal(py, rec), (name, lam)

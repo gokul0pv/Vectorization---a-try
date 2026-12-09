@@ -574,3 +574,41 @@ GSH1's vs-AVIF numbers on screenshots are better than GSP2's mainly because its 
 Python and C++ decode exactly the same pixels for GSP1, GSP2 and GSH1 (`test_gsp.py`: mask none / some / all, odd sizes). Encoding tries up to 4 masks, so it takes about 4× as long.
 
 Next: choose per 32×32 area instead of per picture; ClearType screenshots and browser pages; non-greedy lossy GSP.
+
+## Browser pages, ClearType, GSP3 and four ideas that did not pay (9 December, night)
+
+**More real screenshots** (`make_screens.py web` / `cleartype`):
+
+- 4 Chromium pages rendered by QtWebEngine from local HTML: an article, a card dashboard with CSS gradients, shadows and rounded corners, a form, a code listing. 13–16% of their pixels carry colour fringes.
+- 2 ClearType-style screens: Qt text drawn 3× wide and filtered [1 2 3 2 1]/9 onto the R, G, B subpixels. They have 3–7× more colours than the grey-antialiased versions.
+
+GSP2 on these 6: −62.7% vs AVIF (6/6) and −75% vs JPEG XL. Lossless, 0.84× the better of WebP and JPEG XL. The one encoder, GSH1: web −63% (3/3; `web_code` has no AVIF overlap because even GSH1's smallest file is above AVIF's best quality), ClearType −80% (2/2).
+
+**Where the lossless bits go:** new colours (first appearances) are 0.3–1.1% of the pixels but carry **30–73% of the bits**, at 22–34 bits each.
+
+**GSP3** (`pal.hpp` ver 3) predicts a new colour better:
+
+- per channel, MED of W, N, NW (as in LOCO-I), with the local gradient as a context (−3.6% alone)
+- or as a **blend** A + α/16·(B − A) of a pair among the first 4 distinct neighbour colours. Anti-aliased edges are such blends. The pair (unary) and α (5 bits) are coded with the mixer, and the encoder takes MED or the best blend, whichever the model codes in fewer bits. An offline estimate gave 4–6 bits saved per new colour.
+
+Lossless GSP3 vs GSP2: **−7.8% on average** (ui2 −27%, matplotlib bars/scatter −18%, ui −13%, ClearType doc −13%, table/settings −10%). Against the better of WebP (method 6) and JPEG XL (effort 9) on the 14 real-renderer screenshots: **0.784×**, smaller on 12/14. The two losses: the dashboard with a photo (+4%) and the web form (+1.5%).
+
+**GSP3 loses when lossy** (+2 to +4% vs GSP2, BD-rate). Cheaper new colours make the greedy per-pixel choice add more of them, and a longer colour list costs later pixels. So **lossless files are GSP3 and lossy files GSP2** (`pal.encode` picks by λ; both decode everywhere).
+
+**Tried and dropped:**
+
+| Idea | Result |
+|---|---|
+| per-tile coder choice by measured cost (bits counted inside both coders; `exp_area.py`) | no gain: dashboard −32.6% vs −32.8%, kodim20 −13.4% vs −21.6%; one more candidate at a fixed step can land off the hull |
+| lossy look-ahead bias β on the bits of "seen" / "new" options (GSP2) | +0.7 to +1.1% worse on average |
+| lossy GSP3: a new colour equal to its prediction (blend or MED, residual 0) | +10.4% worse: every anti-aliased pixel became a new list entry |
+| lossy GSP3: flat penalty κ on new colours | κ 8 +0.8%, 16 +4.2%, 24 +5.8% vs GSP2: noisy, never better |
+
+**Final numbers with the shipped defaults** (`exp_gsp.py`, `exp_gsp_real.py`, `exp_auto.py`):
+
+- GSH1 is smaller than AVIF on **every one of the 23 pictures with a quality range to compare** (synthetic −65%, Qt/matplotlib −66%, Chromium −63%, ClearType −80%, Kodak −19%, open −21%)
+- lossless GSP3 is 0.78× the best of WebP and JPEG XL
+
+All Python/C++ round trips are exact (`test_gsp.py`: GSP1, GSP2, GSP3, GSH1; `test_gsr2.py`).
+
+Open question: why GSP3 loses when lossy, and a lossy choice that sees what a new list entry costs later.

@@ -1,4 +1,4 @@
-"""GSP2 (colour-index coder; GSP1 before 9 Dec evening) benchmark: real files.
+"""GSP colour-index coder benchmark (defaults: lossless GSP3, lossy GSP2): real files.
 Screenshots (testimgs/): lossy BD-rate against AVIF and JPEG XL (default
 speeds; GSP1's lossless point has infinite PSNR and is left out of the
 curves), against GSRC (results/screens_gsrc.json), and lossless size against
@@ -68,7 +68,7 @@ def main():
         rows[name] = dict(vs_avif=a, points=cur)
         print(f"{name:10s} (wrong tool) lossy vs AVIF {'n/a' if a is None else f'{a:+.0f}%'}; "
               f"best {cur[-1][0]} B at {cur[-1][1]:.1f} dB", flush=True)
-    (ROOT / "results" / "gsp2.json").write_text(json.dumps(rows, indent=1) + "\n")
+    (ROOT / "results" / "gsp3.json").write_text(json.dumps(rows, indent=1) + "\n")
 
 
 if __name__ == "__main__":

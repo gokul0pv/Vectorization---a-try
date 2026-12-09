@@ -218,7 +218,7 @@ import ctypes as _ct
 import os as _os
 from pathlib import Path as _Path
 
-_DLL = _Path(__file__).with_name("ac_native.dll")
+_DLL = _Path(_os.environ.get("GSQ_DLL") or _Path(__file__).with_name("ac_native.dll"))   # GSQ_DLL: another build (experiments)
 _lib = None
 if _os.environ.get("GSQ_NATIVE_AC", "1") != "0" and _DLL.exists():
     try:
