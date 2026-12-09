@@ -479,3 +479,46 @@ Partition λ 0.06 is the same and 0.1 is worse, so it stays at 0.03. Choosing GS
 Cost: encoding takes about 1.2× as long (kodim05 2.2 s vs 1.8 s). Decoding takes the same time (C++ 219 ms vs 217 ms).
 
 **Python and C++ now decode exactly the same pixels.** At step 30 the C++ viewer differed by up to 11 levels on 3 pixels at a block corner. GCC had fused the multiply-adds of the inverse DCT and the deblocking filter, which flipped a filter decision. `gsr.hpp` is now compiled with `fp-contract=off` (the blob renderer is not affected, so bases are unchanged). `tree._idct` sums in the C++ order, and the DCT tables match bit for bit. `test_gsr2.py` now requires a difference of 0, and every format passes.
+
+## GSP1: a colour-index coder for screenshots (9 December)
+
+Screenshots were the weak spot. On the synthetic UI and chart screenshots, both our coders were 2–4× AVIF's size: the blob file (with symbols and boxes) and GSRC (`exp_screens.py`: +119% to +314% vs AVIF). Yet lossless WebP stores chart and ui in 2.8–3.8 KB, about what AVIF needs at 44 dB. 95–98% of their 8×8 blocks have 4 colours or fewer. An estimate with ideal code lengths (`exp_palette.py`) put a plain index-map coder at −41% vs AVIF on chart and −29% on ui, so I built one.
+
+**GSP1** (`gsq_cpp/pal.hpp`, shared by the encoder in `gsimg/ac_native.cpp` `pal_put` and by `gsq_view`; Python wrapper `gsimg/pal.py`). Each pixel, in raster order, is one of:
+
+- **a repeat of a neighbour:** the distinct colours of W, N, NE, NW, WW, NN, asked in that order ("is it this one?")
+- **a colour seen before:** its index in first-appearance order, binary, most significant bit first
+- **a new colour:** G, R−G, B−G as differences from the left pixel
+
+Every yes/no is mixed from adaptive counters with the GSR9+ mixer (`gsmix::Model`). The contexts are:
+
+- the equality pattern of the four neighbours
+- their colour ids
+- how each neighbour was itself coded (repeat k / seen / new)
+- run lengths
+- the colour being asked about
+
+There is no palette header: colours enter the list when they first appear.
+
+**Lossy** (encoder only): per pixel, the option with the least squared RGB error + λ·bits. The bits are estimated from the live model without updating it. The options are each neighbour colour, the nearest seen colour, and the exact colour. A first version snapped to anything within a fixed error tolerance instead; it scored doc −37% and ui −41% vs AVIF, but several of its lossy files were bigger than the lossless one.
+
+**Results** (`exp_gsp.py`, real files; BD-rate over the lossy curve, the lossless point left out):
+
+| | vs AVIF | vs JPEG XL | vs GSRC | lossless: GSP1 | PNG | WebP m6 | JXL e9 |
+|---|---|---|---|---|---|---|---|
+| doc | **−57.0%** | −55.5% | −90.1% | **4,177** | 17,610 | 6,696 | 5,278 |
+| chart | **−59.9%** | −90.8% | −89.9% | **1,815** | 6,652 | 2,830 | 3,383 |
+| ui | **−41.6%** | −80.5% | −79.0% | **3,414** | 9,237 | 3,698 | 4,961 |
+| ui2 (gradients) | **−31.3%** | −80.2% | −71.4% | **6,449** | 11,755 | 7,548 | 11,371 |
+
+The wrong tool for photos: kodim05 +86%, kodim23 +176% vs AVIF; the scanned poster +5%.
+
+Python and C++ decode exactly the same pixels (`test_gsp.py`: lossless equals the input; lossy; odd sizes; a render). Encoding takes 0.2–0.5 s and decoding a few ms per 512×320 screenshot.
+
+Caveats:
+
+- the four screenshots are synthetic (`make_tests.py`, drawn with Pillow); real screenshots, with ClearType text and photos inside, are untested
+- GSP1 stores pixels, not shapes; the blob file is still the one that draws at any size
+- the right coder has to be chosen per picture; nothing chooses yet
+
+Next: real screenshots, an automatic choice (or GSP1 areas inside GSRC, like AV1's palette blocks), and a lossy path that plans ahead. The per-pixel choice is greedy, so at high quality a lossy file can still be bigger than the lossless one (doc at λ 2).

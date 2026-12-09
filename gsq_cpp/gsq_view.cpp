@@ -1,6 +1,7 @@
 // gsq_view (C++): open a .gsq blob image, render at any scale, save PNG.
 //   gsq_view IN.gsq OUT.png [--scale S] [--csv BLOBS.csv]
 //   gsq_view IN.gsr OUT.png            (GSR2..GSRC: blobs + residual, 1x only)
+//   gsq_view IN.gsp OUT.png            (GSP1: colour-index coder for screenshots, 1x only)
 // Build: g++ -O3 -march=native -std=c++17 gsq_view.cpp -o gsq_view.exe -static
 #include <chrono>
 #include <cstdio>
@@ -10,6 +11,7 @@
 
 #include "gsq.hpp"
 #include "gsr.hpp"
+#include "pal.hpp"
 
 // Minimal PNG writer: zlib stored (uncompressed) blocks, no dependencies.
 static uint32_t crc32(const uint8_t* d, size_t n, uint32_t c = 0) {
@@ -97,6 +99,20 @@ int main(int argc, char** argv) {
         auto t1 = clk::now();
         write_png(argv[2], px, w, h);
         std::printf("GSR, %zu bytes -> %dx%d | decode %.1f ms\n", buf.size(), w, h, ms(t0, t1));
+        return 0;
+    }
+    if (buf.size() >= 12 && std::memcmp(buf.data(), "GSP1", 4) == 0) {   // uint16 H, W, float32 lam, coded pixels
+        uint16_t h16, w16;
+        std::memcpy(&h16, buf.data() + 4, 2);
+        std::memcpy(&w16, buf.data() + 6, 2);
+        std::vector<uint8_t> px(size_t(h16) * w16 * 3);
+        std::vector<int32_t> ids(size_t(h16) * w16);
+        gsq::detail::Decoder d(buf.data() + 12, buf.size() - 12);
+        gsr::detail::MixIO io{&d};
+        gspal::walk(io, h16, w16, px.data(), ids.data(), 0.0);
+        auto t1 = clk::now();
+        write_png(argv[2], px, w16, h16);
+        std::printf("GSP1, %zu bytes -> %dx%d | decode %.1f ms\n", buf.size(), int(w16), int(h16), ms(t0, t1));
         return 0;
     }
     gsq::Blobs B;

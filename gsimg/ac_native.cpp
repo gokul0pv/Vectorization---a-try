@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "../gsq_cpp/mix.hpp"   // GSR9 / GSRA coefficient coder (shared with the C++ decoder)
+#include "../gsq_cpp/pal.hpp"   // GSP1 colour-index coder (shared with the C++ decoder)
 
 namespace {
 constexpr uint64_t FULL = 1ull << 32, HALF = 1ull << 31, QUARTER = 1ull << 30, MASK = FULL - 1;
@@ -723,5 +724,18 @@ __declspec(dllexport) void rcB_put_rdo(void* e, int dcpred, int ch, const double
                     }
                     return xv < 0 ? -best : best;
                 }, cs);
+}
+}
+
+// ---- GSP1: colour-index coder (gsq_cpp/pal.hpp) ----
+extern "C" {
+// rgb: H x W x 3 picture in, the decoded picture out. Returns the number of colours.
+__declspec(dllexport) int64_t pal_put(void* e, int64_t H, int64_t W, uint8_t* rgb, int32_t* id, double lam) {
+    EncIO io{static_cast<Enc*>(e)};
+    return gspal::walk(io, H, W, rgb, id, lam);
+}
+__declspec(dllexport) int64_t pal_get(void* d, int64_t H, int64_t W, uint8_t* rgb, int32_t* id) {
+    DecIO io{static_cast<Dec*>(d)};
+    return gspal::walk(io, H, W, rgb, id, 0.0);
 }
 }
