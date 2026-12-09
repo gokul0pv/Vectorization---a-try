@@ -684,3 +684,44 @@ __declspec(dllexport) void rc9_put_rdo(void* e, int dcpred, int ch, const double
                 });
 }
 }
+
+// ---- GSRB / GSRC: as GSR9 / GSRA with 4x4 leaves (cell size cs = 4) ----
+extern "C" {
+__declspec(dllexport) void rcB_part_put(void* e, const int32_t* sizes, int64_t bh, int64_t bw, int cs) {
+    EncIO io{static_cast<Enc*>(e)};
+    gsmix::part_walk(io, const_cast<int32_t*>(sizes), bh, bw, cs);
+}
+__declspec(dllexport) void rcB_part_get(void* d, int32_t* sizes, int64_t bh, int64_t bw, int cs) {
+    DecIO io{static_cast<Dec*>(d)};
+    std::memset(sizes, 0, size_t(bh * bw) * sizeof(int32_t));
+    gsmix::part_walk(io, sizes, bh, bw, cs);
+}
+__declspec(dllexport) void rcB_get(void* d, int dcpred, int ch, int64_t* q, const int64_t* qy, const int64_t* qco,
+                                   const int32_t* sizes, int64_t bh, int64_t bw, int32_t* mag, const int32_t* lmag, int cs) {
+    DecIO io{static_cast<Dec*>(d)};
+    gsmix::Model M;
+    std::memset(q, 0, size_t(bh * bw) * size_t(cs * cs) * sizeof(int64_t));
+    gsmix::walk(M, io, dcpred, ch, q, qy, qco, sizes, bh, bw, mag, lmag,
+                [](const gsmix::Feat&, int64_t, int64_t) { return int64_t(0); }, cs);
+}
+__declspec(dllexport) void rcB_put_rdo(void* e, int dcpred, int ch, const double* x, int64_t* q, const int64_t* qy,
+                                       const int64_t* qco, const int32_t* sizes, int64_t bh, int64_t bw, int32_t* mag,
+                                       const int32_t* lmag, double lam, int cs) {
+    EncIO io{static_cast<Enc*>(e)};
+    gsmix::Model M;
+    gsmix::walk(M, io, dcpred, ch, q, qy, qco, sizes, bh, bw, mag, lmag,
+                [&](const gsmix::Feat& f, int64_t idx, int64_t off) -> int64_t {
+                    const double xv = x[idx] - double(off), ax = std::fabs(xv);
+                    const int64_t r = int64_t(std::floor(ax + 0.5));
+                    int64_t best = r;
+                    if (r > 0) {
+                        double cr, cr1;
+                        gsmix::level_costs(M, f, r, xv < 0, cr, cr1);
+                        const double c0 = (ax - double(r)) * (ax - double(r)) + lam * cr;
+                        const double c1 = (ax - double(r - 1)) * (ax - double(r - 1)) + lam * cr1;
+                        if (c1 < c0) best = r - 1;
+                    }
+                    return xv < 0 ? -best : best;
+                }, cs);
+}
+}

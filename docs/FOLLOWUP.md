@@ -449,3 +449,33 @@ No base: best kodim23 −26.4%, kodim16 −22.0%, kodim09 −21.6%; closest kodi
 **Against slow AVIF** (`exp_avif_speed.py`, speed 2, 6 tuning pictures): **−1.9%** (GSR8 +6.2%); smaller on 4 of 6 (kodim02 +3.1%, kodim05 +8.4%). Against the default speed 6: −11.0%.
 
 Cost: encode about 1.2× and decode about 2× GSR8's time (Kodak, Python driver: 1.7 s / 0.25 s). Python and C++ decoders are exact on every test file (`test_gsr2.py`, now also covering GSR8); GSR2..GSR8 files still decode.
+
+## GSRB / GSRC: 4×4 transforms (9 December)
+
+The poster (`commons_14`, flat colours, hard edges, lettering) was the one open picture where AVIF still won. GSRB / GSRC are GSR9 / GSRA with **4×4 leaves** added under the 8×8 ones (`resid.SMALL`, on by default). Nothing else changes: same mixing coder, contexts, RD quantisation and deblocking.
+
+- cells are 4 pixels instead of 8; the partition codes a split bit per 32, 16 and 8 node (adaptive bit under level × how many left/upper neighbours are smaller; `gsmix::part_walk`, shared by encoder and decoder)
+- 4×4 leaves get their own context classes and mixer weight sets (the 8/16/32 ones are unchanged, so GSR9/GSRA files decode bit for bit as before; checked on the stored Kodak files)
+- deblocking runs on the 4-pixel grid where two leaves meet
+- `gsimg/ac_native.cpp` `rcB_*`, `gsimg/tree.py` (any cell size), `gsq_cpp/gsr.hpp`, `gsq_view` reads GSR2..GSRC
+
+**Estimate first** (`exp_small.py`, ideal code lengths, no base): 4×4 DCT −10.7% on the poster, −1.3 to −3.5% on photos; *transform skip* (pixels coded directly at 4×4 / 8×8) +0.3%, so it was not built.
+
+**Real files, no base** (`exp_small_real.py`, BD-rate of GSRC against GSRA):
+
+| | 4×4 vs 8×8-and-up |
+|---|---|
+| 6 Kodak tuning pictures | −0.19% (kodim20 −1.5%, kodim23 +0.7%) |
+| 8 open pictures | **−1.40%** (poster −7.4%, commons_07 −2.4%, commons_00 −2.0%) |
+
+Partition λ 0.06 is the same and 0.1 is worse, so it stays at 0.03. Choosing GSRA or GSRC per file was also checked: even the best of both curves scored −0.15% / −1.34%, no better than always using 4×4. That is the envelope dent seen before.
+
+**All 24 Kodak pictures** (`exp_gsr2.py`): no base **−16.6%** vs AVIF (GSRA −16.2%) and −28.6% vs JPEG XL, smaller than both on 24/24. With a 1,600-blob base the result is −5.8%, with 8,000 blobs +8.7%.
+
+**8 open pictures** (`exp_gsr_open.py`): no base **−15.0%** vs AVIF (GSRA −13.4%), smaller on **8/8**, and −30.4% vs JPEG XL. **The poster is now −0.3% vs AVIF** (no base; it was +8.3% with GSRA alone and +35.6% with GSR6). The best-base envelope reads +1.1% because of the envelope dent.
+
+**Against slow AVIF** (speed 2, 6 tuning pictures): **−2.3%** (GSRA −1.9%).
+
+Cost: encoding takes about 1.2× as long (kodim05 2.2 s vs 1.8 s). Decoding takes the same time (C++ 219 ms vs 217 ms).
+
+**Python and C++ now decode exactly the same pixels.** At step 30 the C++ viewer differed by up to 11 levels on 3 pixels at a block corner. GCC had fused the multiply-adds of the inverse DCT and the deblocking filter, which flipped a filter decision. `gsr.hpp` is now compiled with `fp-contract=off` (the blob renderer is not affected, so bases are unchanged). `tree._idct` sums in the C++ order, and the DCT tables match bit for bit. `test_gsr2.py` now requires a difference of 0, and every format passes.

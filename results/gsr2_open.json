@@ -1,169 +1,169 @@
 {
  "commons_00": {
-  "vs_avif": -10.066062883264316,
-  "vs_jxl": -22.842269265332437,
+  "vs_avif": -12.072228920139871,
+  "vs_jxl": -25.037170648752127,
   "title": "File:\"A mother! How odd!\" - Gordon Ross. LCCN2011648850-restored.jpg",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:%22A_mother!_How_odd!%22_-_Gordon_Ross._LCCN2011648850-restored.jpg",
   "per_base": {
    "none": [
-    -10.066062883264316,
-    -22.842269265332437
+    -12.072228920139871,
+    -25.037170648752127
    ],
    "4000": [
-    14.916548131137874,
-    5.162986881506293
+    12.435598962357064,
+    2.2577953972169773
    ],
    "8000": [
-    25.015981530848784,
-    16.723274290758972
+    23.504475227042864,
+    14.96187146390502
    ]
   }
  },
  "commons_07": {
-  "vs_avif": -4.277811708815349,
-  "vs_jxl": -36.99544210623178,
+  "vs_avif": -6.67809164427613,
+  "vs_jxl": -38.9268020761564,
   "title": "File:001117 15-44-2002-To-grupper-rosa-Qajar-Fliser2.jpg",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:001117_15-44-2002-To-grupper-rosa-Qajar-Fliser2.jpg",
   "per_base": {
    "none": [
-    -4.277811708815349,
-    -36.99544210623178
+    -6.67809164427613,
+    -38.9268020761564
    ],
    "4000": [
-    11.526687717451868,
-    -20.010932348173515
+    9.948102154712025,
+    -21.442179190027545
    ],
    "8000": [
-    18.415394383964756,
-    -12.010128777286155
+    16.64235972829726,
+    -13.511211836761305
    ]
   }
  },
  "commons_14": {
-  "vs_avif": 10.268067146544645,
-  "vs_jxl": -22.845549334191773,
+  "vs_avif": 1.1438604905291028,
+  "vs_jxl": -29.769389165901227,
   "title": "File:14 Sammlung Eybl Österreich. Alfred Offner (1879-1937). Zeichnet 8. Kriegsanleihe. 1918. 95 x 63 cm. (Slg.Nr. 325).jpg",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:14_Sammlung_Eybl_%C3%96sterreich._Alfred_Offner_(1879-1937)._Zeichnet_8._Kriegsanleihe._1918._95_x_63_cm._(Slg.Nr._325).jpg",
   "per_base": {
    "none": [
-    8.295191367644295,
-    -24.710215207254105
+    -0.2868286305648837,
+    -31.069643937543933
    ],
    "4000": [
-    24.691662866217822,
-    -8.023160723598677
+    21.084759028830867,
+    -10.394389310840557
    ],
    "8000": [
-    20.72020505021119,
-    -7.48846724707366
+    18.933898089267554,
+    -8.401542024158326
    ]
   }
  },
  "commons_21": {
-  "vs_avif": -9.465358552847647,
-  "vs_jxl": -22.753895556144666,
+  "vs_avif": -9.549799409900373,
+  "vs_jxl": -22.77912738612042,
   "title": "File:1794 Samuel Dunn Wall Map of the World in Hemispheres - Geographicus - World2-dunn-1794.jpg",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:1794_Samuel_Dunn_Wall_Map_of_the_World_in_Hemispheres_-_Geographicus_-_World2-dunn-1794.jpg",
   "per_base": {
    "none": [
-    -10.559462773894513,
-    -24.354039781963344
+    -10.610214759233028,
+    -24.359431924979834
    ],
    "4000": [
-    6.930997428292285,
-    -4.627593324961376
+    6.21700869093933,
+    -5.49901025512688
    ],
    "8000": [
-    20.24211578645996,
-    10.73367346901042
+    19.233344108163507,
+    9.596800176424525
    ]
   }
  },
  "commons_28": {
-  "vs_avif": -19.593144101013237,
-  "vs_jxl": -39.575746603567296,
+  "vs_avif": -19.56404265645808,
+  "vs_jxl": -39.306887799578874,
   "title": "File:1936 Survey of India map of Highlands of Tibet and Surrounding Regions.jpg",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:1936_Survey_of_India_map_of_Highlands_of_Tibet_and_Surrounding_Regions.jpg",
   "per_base": {
    "none": [
-    -19.593144101013237,
-    -39.575746603567296
+    -19.56404265645808,
+    -39.306887799578874
    ],
    "4000": [
-    5.703269033919511,
-    -7.363362634485937
+    4.523095173221714,
+    -8.632478996638559
    ],
    "8000": [
-    18.99950005711455,
-    8.195327037754495
+    18.03384612680756,
+    7.388890872325682
    ]
   }
  },
  "nasa_05": {
-  "vs_avif": -0.848432569638724,
-  "vs_jxl": -9.60208672459375,
+  "vs_avif": -0.12537218824705265,
+  "vs_jxl": -8.860681689594196,
   "title": "Mars Surface Layers in Infrared",
   "licence": "NASA media, not copyrighted in the US (NASA media usage guidelines)",
   "source": "https://images.nasa.gov/details/PIA03806",
   "per_base": {
    "none": [
-    -0.848432569638724,
-    -9.60208672459375
+    -0.12537218824705265,
+    -8.860681689594196
    ],
    "4000": [
-    29.26541450805924,
-    19.554854827018442
+    29.09207122376607,
+    19.52442459992614
    ],
    "8000": [
-    42.198408778883675,
-    32.96997126289223
+    42.140786501079575,
+    33.03236902602782
    ]
   }
  },
  "nasa_12": {
-  "vs_avif": -26.080384725596485,
-  "vs_jxl": -37.84225054319492,
+  "vs_avif": -25.71301562348487,
+  "vs_jxl": -37.5016999446483,
   "title": "Hubble Captures Vivid Auroras in Jupiter’s Atmosphere",
   "licence": "NASA media, not copyrighted in the US (NASA media usage guidelines)",
   "source": "https://images.nasa.gov/details/hubble-captures-vivid-auroras-in-jupiters-atmosphere_28000029525_o",
   "per_base": {
    "none": [
-    -26.080384725596485,
-    -37.84225054319492
+    -25.71301562348487,
+    -37.5016999446483
    ],
    "4000": [
-    -1.4132559011261314,
-    -9.133294105259093
+    -1.1108213287442048,
+    -8.873050269404803
    ],
    "8000": [
-    3.074301473550478,
-    0.23347422236823512
+    3.4080495503964636,
+    0.5271752320637368
    ]
   }
  },
  "nasa_19": {
-  "vs_avif": -44.02146320760304,
-  "vs_jxl": -37.688166759656596,
+  "vs_avif": -44.88355021571091,
+  "vs_jxl": -38.17232750196291,
   "title": "High-oblique view of Moon's surface showing earth rising above horizon",
   "licence": "NASA media, not copyrighted in the US (NASA media usage guidelines)",
   "source": "https://images.nasa.gov/details/as8-14-2392",
   "per_base": {
    "none": [
-    -44.02146320760304,
-    -37.688166759656596
+    -44.88355021571091,
+    -38.17232750196291
    ],
    "4000": [
-    -34.6036884736951,
-    8.304089215854216
+    -34.49984989373275,
+    8.43482458521294
    ],
    "8000": [
-    -23.289614394284953,
-    27.114151917719642
+    -23.043028212825433,
+    27.58205290178164
    ]
   }
  }

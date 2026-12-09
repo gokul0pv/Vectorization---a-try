@@ -1,6 +1,6 @@
-"""GSR2 to GSRA: blob picture + a residual coded with the blob picture as side information.
+"""GSR2 to GSRC: blob picture + a residual coded with the blob picture as side information.
 
-File:  b"GSRA" (or b"GSR9" ... b"GSR2") | uint16 H, W | float32 step, chroma | 5 x uint32 activity edges |
+File:  b"GSRC" (or b"GSRB" ... b"GSR2") | uint16 H, W | float32 step, chroma | 5 x uint32 activity edges |
        uint32 base length | base (.gsq, any GSQ version) | arithmetic-coded residual
 The base may be empty (length 0): then the residual is coded on mid-grey.
 
@@ -25,8 +25,11 @@ neighbours (for chroma, averaged with the same cells' luma) is under 3. GSR9 /
 GSRA (AMODE 3, the default) are GSR7 / GSR8 with the mixing coder of
 gsq_cpp/mix.hpp: binarised levels and signs, each decision a logistic mix of
 adaptive counters under 8 contexts, incl. the same coefficient in the luma
-(and Co) leaf. A light
-deblocking filter (DEBLOCK) smooths the residual across block edges.
+(and Co) leaf. GSRB / GSRC (SMALL, the default) are GSR9 / GSRA
+with 4x4 leaves as well (cells of 4 pixels; tree.SIZES4). A light
+deblocking filter (DEBLOCK) smooths the residual across block edges (on the
+4-pixel grid for GSRB / GSRC). The residual is rebuilt in the same order as
+gsq_cpp/gsr.hpp, so the C++ decoder gives exactly the same picture.
 Any size: the picture and the base are padded to whole 8x8 blocks by
 repeating their edge pixels, and the decoder crops back to H x W.
 Needs the native coder (gsimg/ac_native.dll) and the C++ viewer for the base.
@@ -44,7 +47,9 @@ from . import ac, tree
 
 MAGIC = b"GSR3"   # GSR4 (DC prediction) is chosen per file when it is smaller; see encode()
 SCHEME = {b"GSR2": 0, b"GSR3": 1, b"GSR4": 2}
-TREE_SCHEME = {b"GSR5": (0, 0), b"GSR6": (1, 0), b"GSR7": (0, 2), b"GSR8": (1, 2), b"GSR9": (0, 3), b"GSRA": (1, 3)}   # gsimg/tree.py: 8/16/32 transforms (DC prediction, activity mode)
+TREE_SCHEME = {b"GSR5": (0, 0, 8), b"GSR6": (1, 0, 8), b"GSR7": (0, 2, 8), b"GSR8": (1, 2, 8), b"GSR9": (0, 3, 8),
+               b"GSRA": (1, 3, 8), b"GSRB": (0, 3, 4), b"GSRC": (1, 3, 4)}   # gsimg/tree.py: (DC prediction, activity mode, smallest leaf)
+SMALL = True       # with AMODE 3: 4x4 leaves too (GSRB / GSRC)
 AMODE = 3          # tree coder for new files: 0 base activity (GSR5/6), 2 causal activity (GSR7/8), 3 mixing coder (GSR9/GSRA)
 DCPRED = True     # also try GSR4 (GSR6 with TREE) and keep the smaller file
 TREE = True       # 8x8 / 16x16 / 32x32 transforms per area (GSR5..GSR8)
@@ -128,25 +133,25 @@ def _steps(step, chroma):
 DEBLOCK = (1.0, 0.5, 0.25)   # (alpha, beta, tc) in quantiser steps; None = off (exp_gsr2_tune.py: -3.3 pts vs AVIF)
 
 
-def _deblock_axis(r, step, alpha, beta, tc, mask=None):
-    """H.264-style normal filter across the vertical 8x8 block edges of r (H, W);
-    mask (H, W/8 - 1): only where True (edges between blocks of a GSR5/6 partition)."""
-    p1, p0, q0, q1 = r[:, 6::8][:, :-1], r[:, 7::8][:, :-1], r[:, 8::8], r[:, 9::8]
+def _deblock_axis(r, step, alpha, beta, tc, mask=None, g=8):
+    """H.264-style normal filter across the vertical g-pixel grid edges of r (H, W);
+    mask (H, W/g - 1): only where True (edges between blocks of a GSR5+ partition)."""
+    p1, p0, q0, q1 = r[:, g - 2::g][:, :-1], r[:, g - 1::g][:, :-1], r[:, g::g], r[:, g + 1::g]
     ok = (np.abs(q0 - p0) < alpha * step) & (np.abs(p1 - p0) < beta * step) & (np.abs(q1 - q0) < beta * step)
     if mask is not None:
         ok &= mask
     d = np.clip((4 * (q0 - p0) + (p1 - q1)) / 8, -tc * step, tc * step) * ok
-    r[:, 7::8][:, :-1] = p0 + d
-    r[:, 8::8] = q0 - d
+    r[:, g - 1::g][:, :-1] = p0 + d
+    r[:, g::g] = q0 - d
     return r
 
 
-def _deblock(r, step, masks=(None, None)):
+def _deblock(r, step, masks=(None, None), g=8):
     if DEBLOCK is None:
         return r
     a, b, t = DEBLOCK
-    r = _deblock_axis(r.copy(), step, a, b, t, masks[0])
-    return _deblock_axis(r.T.copy(), step, a, b, t, masks[1]).T
+    r = _deblock_axis(r.copy(), step, a, b, t, masks[0], g)
+    return _deblock_axis(r.T.copy(), step, a, b, t, masks[1], g).T
 
 
 def _reconstruct(base, q, steps, H, W):
@@ -159,9 +164,9 @@ def _pad(x, m=8):
     return np.pad(x, ((0, -H % m), (0, -W % m), (0, 0)), mode="edge")
 
 
-def _reconstruct_tree(base, qs, steps, lv, H, W):
-    masks = tree.edge_masks(lv, H, W)
-    rec = np.stack([_deblock(tree.place(qs[ch] * steps[ch], lv, H, W), steps[ch], masks) for ch in range(3)])
+def _reconstruct_tree(base, qs, steps, lv, H, W, cs=8):
+    masks = tree.edge_masks(lv, H, W, cs)
+    rec = np.stack([_deblock(tree.place(qs[ch] * steps[ch], lv, H, W, cs), steps[ch], masks, cs) for ch in range(3)])
     return np.clip(np.rint(base.astype(np.float64) + _rgb(rec)), 0, 255).astype(np.uint8)
 
 
@@ -181,19 +186,20 @@ def encode(img, gsq=b"", step=4.0, chroma=1.15):
     steps = _steps(step, chroma)
     if TREE:
         best = None
+        cs = 4 if (SMALL and AMODE == 3) else 8
         for dc in ((False, True) if DCPRED else (False,)):
-            size = tree.choose(res, steps, DEADZONE, dc)
-            lv = tree.leaves(size)
+            size = tree.choose(res, steps, DEADZONE, dc, tree.SIZES4 if cs == 4 else tree.SIZES)
+            lv = tree.leaves(size, cs)
             enc = ac.Encoder()
             rdo = RDO_MIX if (AMODE == 3 and RDO is not None) else RDO
-            qs = tree.put(enc, [tree.gather(res[ch], lv) for ch in range(3)], steps, size, act, dc, rdo, DEADZONE,
-                          AMODE)
+            qs = tree.put(enc, [tree.gather(res[ch], lv, cs) for ch in range(3)], steps, size, act, dc, rdo, DEADZONE,
+                          AMODE, cs)
             data = enc.finish()
             if best is None or len(data) < len(best[1]):
-                best = ({v: k for k, v in TREE_SCHEME.items()}.get((int(dc), AMODE), b"GSR?"), data, qs, lv)
+                best = ({v: k for k, v in TREE_SCHEME.items()}.get((int(dc), AMODE, cs), b"GSR?"), data, qs, lv)
         magic, data, qs, lv = best
         head = HEAD.pack(magic, H0, W0, np.float32(step), np.float32(chroma), *edges.tolist(), len(gsq))
-        return head + gsq + data, _reconstruct_tree(base, qs, steps, lv, H, W)[:H0, :W0]
+        return head + gsq + data, _reconstruct_tree(base, qs, steps, lv, H, W, cs)[:H0, :W0]
     coefs = [_blocks(res[ch])[:, ZZ] for ch in range(3)]
     best = None
     for magic in ((MAGIC, b"GSR4") if DCPRED and MAGIC == b"GSR3" else (MAGIC,)):
@@ -237,8 +243,9 @@ def decode(buf):
     act = np.searchsorted(edges, _energy(base)).astype(np.int32)
     dec = ac.Decoder(buf[HEAD.size + n:])
     if magic in TREE_SCHEME:
-        size, qs = tree.get(dec, H // 8, W // 8, act, *TREE_SCHEME[magic])
-        return _reconstruct_tree(base, qs, _steps(step, chroma), tree.leaves(size), H, W)[:H0, :W0]
+        dc, am, cs = TREE_SCHEME[magic]
+        size, qs = tree.get(dec, H // cs, W // cs, act, dc, am, cs)
+        return _reconstruct_tree(base, qs, _steps(step, chroma), tree.leaves(size, cs), H, W, cs)[:H0, :W0]
     nb = (H // 8) * (W // 8)
     qs = []
     for ch in range(3):

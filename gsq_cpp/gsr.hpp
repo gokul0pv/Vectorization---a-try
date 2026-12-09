@@ -16,6 +16,12 @@
 #include "gsq.hpp"
 #include "mix.hpp"
 
+// The residual is rebuilt in doubles exactly as gsimg/resid.py does it (same
+// tables, same summation order), so no fused multiply-add here: otherwise a
+// rounding difference can flip a deblocking decision (up to tc * step per pass).
+#pragma GCC push_options
+#pragma GCC optimize("fp-contract=off")
+
 namespace gsr {
 namespace detail {
 struct Tables {
@@ -109,11 +115,11 @@ inline void coefficients(gsq::detail::Decoder& d, std::vector<int64_t>& q, size_
 
 // resid._deblock_axis on the vertical block edges of r (h x w, row-major);
 // ids (h/8 x w/8 leaf id per cell, optional): only edges between different leaves
-inline void deblock_vertical(std::vector<double>& r, int h, int w, double step, const std::vector<int>* ids = nullptr) {
+inline void deblock_vertical(std::vector<double>& r, int h, int w, double step, const std::vector<int>* ids = nullptr, int g = 8) {
     const double alpha = 1.0, beta = 0.5, tc = 0.25;
     for (int y = 0; y < h; ++y)
-        for (int x = 8; x < w; x += 8) {
-            if (ids && (*ids)[size_t(y / 8) * size_t(w / 8) + size_t(x / 8)] == (*ids)[size_t(y / 8) * size_t(w / 8) + size_t(x / 8 - 1)])
+        for (int x = g; x < w; x += g) {
+            if (ids && (*ids)[size_t(y / g) * size_t(w / g) + size_t(x / g)] == (*ids)[size_t(y / g) * size_t(w / g) + size_t(x / g - 1)])
                 continue;
             double* row = &r[size_t(y) * size_t(w)];
             double p1 = row[x - 2], p0 = row[x - 1], q0 = row[x], q1 = row[x + 1];
@@ -125,18 +131,18 @@ inline void deblock_vertical(std::vector<double>& r, int h, int w, double step, 
         }
 }
 
-inline void deblock(std::vector<double>& r, int h, int w, double step, const std::vector<int>* ids = nullptr) {
-    deblock_vertical(r, h, w, step, ids);
+inline void deblock(std::vector<double>& r, int h, int w, double step, const std::vector<int>* ids = nullptr, int g = 8) {
+    deblock_vertical(r, h, w, step, ids, g);
     std::vector<double> tr(r.size());
     for (int y = 0; y < h; ++y)
         for (int x = 0; x < w; ++x) tr[size_t(x) * size_t(h) + size_t(y)] = r[size_t(y) * size_t(w) + size_t(x)];
     std::vector<int> tids;
     if (ids) {
         tids.resize(ids->size());
-        for (int y = 0; y < h / 8; ++y)
-            for (int x = 0; x < w / 8; ++x) tids[size_t(x) * size_t(h / 8) + size_t(y)] = (*ids)[size_t(y) * size_t(w / 8) + size_t(x)];
+        for (int y = 0; y < h / g; ++y)
+            for (int x = 0; x < w / g; ++x) tids[size_t(x) * size_t(h / g) + size_t(y)] = (*ids)[size_t(y) * size_t(w / g) + size_t(x)];
     }
-    deblock_vertical(tr, w, h, step, ids ? &tids : nullptr);
+    deblock_vertical(tr, w, h, step, ids ? &tids : nullptr, g);
     for (int y = 0; y < h; ++y)
         for (int x = 0; x < w; ++x) r[size_t(y) * size_t(w) + size_t(x)] = tr[size_t(x) * size_t(h) + size_t(y)];
 }
@@ -168,8 +174,8 @@ struct SizeTab {
     }
 };
 inline const SizeTab& ST(int i) {
-    static const SizeTab a(8), b(16), c(32);
-    return i == 0 ? a : i == 1 ? b : c;
+    static const SizeTab a(8), b(16), c(32), d(4);
+    return i == 0 ? a : i == 1 ? b : i == 2 ? c : d;
 }
 struct Leaf { int cy, cx, n; size_t pos; };
 
@@ -197,19 +203,20 @@ inline std::vector<int> partition(gsq::detail::Decoder& d, int bh, int bw) {
     return sz;
 }
 
-inline std::vector<Leaf> leaves(const std::vector<int>& sz, int bh, int bw) {
+inline std::vector<Leaf> leaves(const std::vector<int>& sz, int bh, int bw, int cs = 8) {
     std::vector<Leaf> out;
     size_t pos = 0;
-    auto add = [&](int y, int x, int n) { out.push_back({y, x, n, pos}); pos += size_t(n) * size_t(n); };
-    for (int ay = 0; ay < bh; ay += 4)
-        for (int ax = 0; ax < bw; ax += 4) {
-            if (sz[size_t(ay) * size_t(bw) + size_t(ax)] == 32) { add(ay, ax, 32); continue; }
-            for (int qd = 0; qd < 4; ++qd) {
-                int y = ay + (qd / 2) * 2, x = ax + (qd % 2) * 2;
-                if (sz[size_t(y) * size_t(bw) + size_t(x)] == 16) { add(y, x, 16); continue; }
-                for (int e = 0; e < 4; ++e) add(y + e / 2, x + e % 2, 8);
-            }
+    auto node = [&](auto&& self, int y, int x, int n) -> void {   // Z order in each 32x32 area
+        if (n == cs || sz[size_t(y) * size_t(bw) + size_t(x)] == n) {
+            out.push_back({y, x, n, pos});
+            pos += size_t(n) * size_t(n);
+            return;
         }
+        const int h = n / 2 / cs;
+        for (int qd = 0; qd < 4; ++qd) self(self, y + (qd / 2) * h, x + (qd % 2) * h, n / 2);
+    };
+    for (int ay = 0; ay < bh; ay += 32 / cs)
+        for (int ax = 0; ax < bw; ax += 32 / cs) node(node, ay, ax, 32);
     return out;
 }
 
@@ -301,10 +308,10 @@ inline void coefficients5(gsq::detail::Decoder& d, std::vector<int64_t>& q, cons
 }
 
 // inverse DCT of every leaf into r (H x W)
-inline void place(const std::vector<int64_t>& q, const std::vector<Leaf>& lv, double s, std::vector<double>& r, int W) {
+inline void place(const std::vector<int64_t>& q, const std::vector<Leaf>& lv, double s, std::vector<double>& r, int W, int cs = 8) {
     for (const Leaf& L : lv) {
         const int n = L.n;
-        const SizeTab& T = ST(n == 8 ? 0 : n == 16 ? 1 : 2);
+        const SizeTab& T = ST(gsmix::size_index(n));
         std::vector<double> c(size_t(n * n), 0.0), tmp(size_t(n * n));
         for (int k = 0; k < n * n; ++k) c[size_t(T.zz[size_t(k)])] = double(q[L.pos + size_t(k)]) * s;
         for (int rr = 0; rr < n; ++rr)
@@ -313,7 +320,7 @@ inline void place(const std::vector<int64_t>& q, const std::vector<Leaf>& lv, do
                 for (int k = 0; k < n; ++k) a += c[size_t(rr * n + k)] * T.D[size_t(k * n + x)];
                 tmp[size_t(rr * n + x)] = a;
             }
-        const int y0 = L.cy * 8, x0 = L.cx * 8;
+        const int y0 = L.cy * cs, x0 = L.cx * cs;
         for (int y = 0; y < n; ++y)
             for (int x = 0; x < n; ++x) {
                 double a = 0;
@@ -342,12 +349,12 @@ template <class V> V rd(const uint8_t* p) { V v; std::memcpy(&v, p, sizeof v); r
 inline std::vector<uint8_t> decode(const std::vector<uint8_t>& buf, int* out_w, int* out_h) {
     using namespace detail;
     const size_t HEAD = 4 + 2 + 2 + 4 + 4 + 5 * 4 + 4;
-    int scheme = -1;   // 0..2 = GSR2..GSR4 (8x8); 3..8 = GSR5..GSRA (8/16/32 quadtree; 4/6/8 DC prediction, 5/6 causal activity, 7/8 mixing coder)
-    const char* names[9] = {"GSR2", "GSR3", "GSR4", "GSR5", "GSR6", "GSR7", "GSR8", "GSR9", "GSRA"};
+    int scheme = -1;   // 0..2 = GSR2..GSR4 (8x8); 3..8 = GSR5..GSRA (8/16/32 quadtree; 4/6/8 DC prediction, 5/6 causal activity, 7/8 mixing coder); 9/10 = GSRB/GSRC (GSR9/GSRA with 4x4 leaves)
+    const char* names[11] = {"GSR2", "GSR3", "GSR4", "GSR5", "GSR6", "GSR7", "GSR8", "GSR9", "GSRA", "GSRB", "GSRC"};
     if (buf.size() >= HEAD)
-        for (int i = 0; i < 9; ++i)
+        for (int i = 0; i < 11; ++i)
             if (std::memcmp(buf.data(), names[i], 4) == 0) scheme = i;
-    if (scheme < 0) throw std::runtime_error("not a GSR2..GSRA file");
+    if (scheme < 0) throw std::runtime_error("not a GSR2..GSRC file");
     const bool tree = scheme >= 3;
     const int pad = tree ? 32 : 8;
     const uint8_t* p = buf.data();
@@ -393,33 +400,41 @@ inline std::vector<uint8_t> decode(const std::vector<uint8_t>& buf, int* out_w, 
     const float s0 = step, s1 = step * chroma;
     std::vector<double> res[3];
     if (tree) {
-        const int bh = H / 8, bwi = W / 8;
-        std::vector<int> sz = partition(d, bh, bwi);
-        std::vector<Leaf> lv = leaves(sz, bh, bwi);
+        const int cs = scheme >= 9 ? 4 : 8;
+        const int bh = H / cs, bwi = W / cs;
+        std::vector<int> sz;
+        if (cs == 4) {
+            sz.assign(size_t(bh) * size_t(bwi), 0);
+            MixIO io{&d};
+            gsmix::part_walk(io, sz.data(), bh, bwi, cs);
+        } else {
+            sz = partition(d, bh, bwi);
+        }
+        std::vector<Leaf> lv = leaves(sz, bh, bwi, cs);
         std::vector<int> ids(sz.size());
         for (size_t i = 0; i < lv.size(); ++i)
-            for (int y = 0; y < lv[i].n / 8; ++y)
-                for (int x = 0; x < lv[i].n / 8; ++x) ids[size_t(lv[i].cy + y) * size_t(bwi) + size_t(lv[i].cx + x)] = int(i);
+            for (int y = 0; y < lv[i].n / cs; ++y)
+                for (int x = 0; x < lv[i].n / cs; ++x) ids[size_t(lv[i].cy + y) * size_t(bwi) + size_t(lv[i].cx + x)] = int(i);
         std::vector<int32_t> mags[3];
         std::vector<int64_t> qs[3];
-        const bool dcp = scheme == 4 || scheme == 6 || scheme == 8;
+        const bool dcp = scheme == 4 || scheme == 6 || scheme == 8 || scheme == 10;
         for (int ch = 0; ch < 3; ++ch) {
             const double s = ch == 0 ? double(s0) : double(s1);
             std::vector<int64_t>& q = qs[ch];
             if (scheme >= 7) {
-                q.assign(sz.size() * 64, 0);
+                q.assign(sz.size() * size_t(cs * cs), 0);
                 mags[ch].assign(sz.size(), 0);
                 MixIO io{&d};
                 gsmix::Model M;
                 gsmix::walk(M, io, dcp ? 1 : 0, ch, q.data(), ch > 0 ? qs[0].data() : nullptr, ch == 2 ? qs[1].data() : nullptr,
                             sz.data(), bh, bwi, mags[ch].data(), ch > 0 ? mags[0].data() : nullptr,
-                            [](const gsmix::Feat&, int64_t, int64_t) { return int64_t(0); });
+                            [](const gsmix::Feat&, int64_t, int64_t) { return int64_t(0); }, cs);
             } else {
                 coefficients5(d, q, sz, lv, bwi, act, dcp, scheme >= 5 ? 2 : 0, mags[ch], ch > 0 ? &mags[0] : nullptr);
             }
             res[ch].assign(px, 0.0);
-            place(q, lv, s, res[ch], W);
-            deblock(res[ch], H, W, s, &ids);
+            place(q, lv, s, res[ch], W, cs);
+            deblock(res[ch], H, W, s, &ids, cs);
         }
     }
     for (int ch = 0; ch < 3 && !tree; ++ch) {
@@ -461,3 +476,4 @@ inline std::vector<uint8_t> decode(const std::vector<uint8_t>& buf, int* out_w, 
     return out;
 }
 }  // namespace gsr
+#pragma GCC pop_options

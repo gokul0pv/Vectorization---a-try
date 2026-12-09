@@ -3,7 +3,9 @@
 Same file header as GSR3 (gsimg/resid.py); the picture is padded to whole
 32x32 areas. After the header and base: the partition (per area "split 32",
 per quadrant "split 16", ac_native.cpp rc5_part_put), then the three
-channels' coefficients (rc5_put). GSR6 adds DC prediction (MED across
+channels' coefficients (rc5_put). GSRB / GSRC are GSR9 / GSRA with
+4x4 leaves too (SIZES4, cell size 4: partition rcB_part_put, a split bit per
+32, 16 and 8 node; contexts for size 4 of their own). GSR6 adds DC prediction (MED across
 sizes, in 32x32 units). GSR7 / GSR8 are GSR5 / GSR6 with causal activity
 (amode 2, rc5_put_x). GSR9 / GSRA are GSR7 / GSR8 with the mixing coder
 (amode 3, gsq_cpp/mix.hpp, rc9_*): binarised levels, logistic mixing of 8
@@ -19,6 +21,7 @@ import numpy as np
 from . import ac
 
 SIZES = (8, 16, 32)
+SIZES4 = (4, 8, 16, 32)   # GSRB / GSRC
 LAM_SPLIT = 0.03   # partition choice: J = SSE + LAM_SPLIT * step^2 * bits (per channel); exp_gsr2_tune: 0.015-0.06 best, 0.25 -1.3 pts
 INC = 24.0
 
@@ -33,7 +36,10 @@ if ac.NATIVE:
                          ("rc5_put_rdo_x", [_v, _i, _v, _v, _v, _l, _l, _v, _d, _i, _v, _v]),
                          ("rc9_put", [_v, _i, _i, _v, _v, _v, _v, _l, _l, _v, _v]),
                          ("rc9_get", [_v, _i, _i, _v, _v, _v, _v, _l, _l, _v, _v]),
-                         ("rc9_put_rdo", [_v, _i, _i, _v, _v, _v, _v, _v, _l, _l, _v, _v, _d])):
+                         ("rc9_put_rdo", [_v, _i, _i, _v, _v, _v, _v, _v, _l, _l, _v, _v, _d]),
+                         ("rcB_part_put", [_v, _v, _l, _l, _i]), ("rcB_part_get", [_v, _v, _l, _l, _i]),
+                         ("rcB_get", [_v, _i, _i, _v, _v, _v, _v, _l, _l, _v, _v, _i]),
+                         ("rcB_put_rdo", [_v, _i, _i, _v, _v, _v, _v, _v, _l, _l, _v, _v, _d, _i])):
         _fn = getattr(ac._lib, _name)
         _fn.restype = None
         _fn.argtypes = _args
@@ -50,7 +56,7 @@ def _tables(n):
     return D, zz, np.argsort(zz), band
 
 
-T = {n: _tables(n) for n in SIZES}
+T = {n: _tables(n) for n in SIZES4}
 
 
 def blocks(x, n):
@@ -62,8 +68,17 @@ def blocks(x, n):
 
 
 def _idct(c, n):
+    """D^T C D summed in the order of gsq_cpp/gsr.hpp place() (k ascending, no
+    fused multiply-add), so the C++ decoder gives the very same doubles."""
     D, _, izz, _ = T[n]
-    return D.T @ c[:, izz].reshape(-1, n, n) @ D
+    C = c[:, izz].reshape(-1, n, n)
+    tmp = np.zeros_like(C)
+    for k in range(n):
+        tmp = tmp + C[:, :, k, None] * D[k][None, None, :]
+    out = np.zeros_like(C)
+    for k in range(n):
+        out = out + D[k][None, :, None] * tmp[:, k, None, :]
+    return out
 
 
 def _med_dc(q, bw):
@@ -110,7 +125,7 @@ def _est_bits(q, n, bw, dcpred):
 
 
 def choose(res, steps, deadzone, dcpred, sizes=SIZES):
-    """Partition: (bh, bw) int32 map of leaf sizes per 8x8 cell."""
+    """Partition: int32 map of leaf sizes per cell (cell = the smallest size)."""
     H, W = res.shape[1:]
     J = {}
     for n in sizes:
@@ -124,48 +139,48 @@ def choose(res, steps, deadzone, dcpred, sizes=SIZES):
         J[n] = j.reshape(H // n, W // n)
     flag = LAM_SPLIT * steps[0] ** 2
     four = lambda a: a.reshape(a.shape[0] // 2, 2, a.shape[1] // 2, 2).sum((1, 3))
-    size = np.full((H // 8, W // 8), 8, np.int32)
-    best16 = J[8]
-    if 16 in sizes:
-        j8 = four(J[8]) + flag
-        use16 = J[16] + flag <= j8
-        best16 = np.where(use16, J[16] + flag, j8)
-        size[np.repeat(np.repeat(use16, 2, 0), 2, 1)] = 16
-    if 32 in sizes:
-        use32 = J[32] + flag <= four(best16) + flag
-        size[np.repeat(np.repeat(use32, 4, 0), 4, 1)] = 32
+    cs = sizes[0]
+    size = np.full((H // cs, W // cs), cs, np.int32)
+    best = J[cs]
+    for n in sizes[1:]:   # bottom up: one n x n leaf or its four best quarters
+        js = four(best) + flag
+        use = J[n] + flag <= js
+        best = np.where(use, J[n] + flag, js)
+        size[np.repeat(np.repeat(use, n // cs, 0), n // cs, 1)] = n
     return np.ascontiguousarray(size)
 
 
-def leaves(size):
-    """Leaves (cy, cx, n) in coding order."""
+def leaves(size, cs=8):
+    """Leaves (cy, cx, n) in coding order (Z order in each 32x32 area); cells of cs pixels."""
     bh, bw = size.shape
     out = []
-    for ay in range(0, bh, 4):
-        for ax in range(0, bw, 4):
-            if size[ay, ax] == 32:
-                out.append((ay, ax, 32))
-                continue
-            for qd in range(4):
-                y, x = ay + (qd // 2) * 2, ax + (qd % 2) * 2
-                if size[y, x] == 16:
-                    out.append((y, x, 16))
-                else:
-                    out.extend((y + e // 2, x + e % 2, 8) for e in range(4))
+
+    def node(y, x, n):
+        if n == cs or size[y, x] == n:
+            out.append((y, x, n))
+            return
+        h = n // 2 // cs
+        for qd in range(4):
+            node(y + (qd // 2) * h, x + (qd % 2) * h, n // 2)
+
+    a = 32 // cs
+    for ay in range(0, bh, a):
+        for ax in range(0, bw, a):
+            node(ay, ax, 32)
     return out
 
 
-def gather(res_ch, lv):
+def gather(res_ch, lv, cs=8):
     """Coefficients of one channel in coding order (flat)."""
     H, W = res_ch.shape
-    C = {n: blocks(res_ch, n) for n in SIZES}
-    return np.concatenate([C[n][(cy * 8 // n) * (W // n) + cx * 8 // n] for cy, cx, n in lv])
+    C = {n: blocks(res_ch, n) for n in {n for _, _, n in lv}}
+    return np.concatenate([C[n][(cy * cs // n) * (W // n) + cx * cs // n] for cy, cx, n in lv])
 
 
-def place(flat, lv, H, W):
+def place(flat, lv, H, W, cs=8):
     """Inverse of gather + inverse DCTs: (H, W) residual."""
     out = np.empty((H, W))
-    pos, groups = 0, {n: ([], []) for n in SIZES}
+    pos, groups = 0, {n: ([], []) for n in SIZES4}
     for cy, cx, n in lv:
         groups[n][0].append((cy, cx, pos))
         pos += n * n
@@ -175,26 +190,41 @@ def place(flat, lv, H, W):
         st = np.array([p for _, _, p in where])
         blk = _idct(flat[st[:, None] + np.arange(n * n)], n)
         for (cy, cx, _), b in zip(where, blk):
-            out[cy * 8:cy * 8 + n, cx * 8:cx * 8 + n] = b
+            out[cy * cs:cy * cs + n, cx * cs:cx * cs + n] = b
     return out
 
 
-def edge_masks(lv, H, W):
-    """(vertical, horizontal) masks: True where an 8-pixel edge is a block edge."""
-    ids = np.empty((H // 8, W // 8), np.int64)
+def edge_masks(lv, H, W, cs=8):
+    """(vertical, horizontal) masks: True where a cs-pixel grid edge is a block edge."""
+    ids = np.empty((H // cs, W // cs), np.int64)
     for i, (cy, cx, n) in enumerate(lv):
-        ids[cy:cy + n // 8, cx:cx + n // 8] = i
-    v = np.repeat(ids[:, 1:] != ids[:, :-1], 8, 0)          # (H, W/8 - 1)
-    h = np.repeat((ids[1:] != ids[:-1]).T, 8, 0)            # for the transposed pass: (W, H/8 - 1)
+        ids[cy:cy + n // cs, cx:cx + n // cs] = i
+    v = np.repeat(ids[:, 1:] != ids[:, :-1], cs, 0)         # (H, W/cs - 1)
+    h = np.repeat((ids[1:] != ids[:-1]).T, cs, 0)           # for the transposed pass: (W, H/cs - 1)
     return v, h
 
 
-def put(enc, coefs, steps, size, act, dcpred, rdo, deadzone, amode=0):
+def put(enc, coefs, steps, size, act, dcpred, rdo, deadzone, amode=0, cs=8):
     """coefs: 3 flat coding-order arrays. Codes partition + channels; returns levels.
     amode 0: activity from act (the base); 1: causal, from the left/upper leaves'
     coefficients; 2: as 1, chroma also uses the luma of the same cells (GSR7/8);
     3: as 2 with the mixing coder (GSR9/GSRA)."""
     bh, bw = size.shape
+    if cs != 8:   # GSRB / GSRC
+        assert amode == 3 and rdo is not None
+        ac._lib.rcB_part_put(enc.h, size.ctypes.data, bh, bw, cs)
+        qs, mags = [], []
+        for ch in range(3):
+            x = np.ascontiguousarray(coefs[ch] / steps[ch])
+            q = np.zeros(len(x), np.int64)
+            mag = np.zeros(bh * bw, np.int32)
+            ac._lib.rcB_put_rdo(enc.h, int(dcpred), ch, x.ctypes.data, q.ctypes.data,
+                                qs[0].ctypes.data if ch > 0 else None, qs[1].ctypes.data if ch == 2 else None,
+                                size.ctypes.data, bh, bw, mag.ctypes.data, mags[0].ctypes.data if ch > 0 else None,
+                                float(rdo), cs)
+            qs.append(q)
+            mags.append(mag)
+        return qs
     ac._lib.rc5_part_put(enc.h, size.ctypes.data, bh, bw)
     qs, mags = [], []
     for ch in range(3):
@@ -224,8 +254,20 @@ def put(enc, coefs, steps, size, act, dcpred, rdo, deadzone, amode=0):
     return qs
 
 
-def get(dec, bh, bw, act, dcpred, amode=0):
+def get(dec, bh, bw, act, dcpred, amode=0, cs=8):
     size = np.zeros((bh, bw), np.int32)
+    if cs != 8:
+        ac._lib.rcB_part_get(dec.h, size.ctypes.data, bh, bw, cs)
+        qs, mags = [], []
+        for ch in range(3):
+            q = np.zeros(bh * bw * cs * cs, np.int64)
+            mag = np.zeros(bh * bw, np.int32)
+            ac._lib.rcB_get(dec.h, int(dcpred), ch, q.ctypes.data, qs[0].ctypes.data if ch > 0 else None,
+                            qs[1].ctypes.data if ch == 2 else None, size.ctypes.data, bh, bw, mag.ctypes.data,
+                            mags[0].ctypes.data if ch > 0 else None, cs)
+            qs.append(q)
+            mags.append(mag)
+        return size, qs
     ac._lib.rc5_part_get(dec.h, size.ctypes.data, bh, bw)
     qs, mags = [], []
     for ch in range(3):
