@@ -1,7 +1,7 @@
 // gsq_view (C++): open a .gsq blob image, render at any scale, save PNG.
 //   gsq_view IN.gsq OUT.png [--scale S] [--csv BLOBS.csv]
 //   gsq_view IN.gsr OUT.png            (GSR2..GSRC: blobs + residual, 1x only)
-//   gsq_view IN.gsp OUT.png            (GSP1: colour-index coder for screenshots, 1x only)
+//   gsq_view IN.gsp OUT.png            (GSP1 / GSP2: colour-index coder for screenshots, 1x only)
 // Build: g++ -O3 -march=native -std=c++17 gsq_view.cpp -o gsq_view.exe -static
 #include <chrono>
 #include <cstdio>
@@ -101,7 +101,7 @@ int main(int argc, char** argv) {
         std::printf("GSR, %zu bytes -> %dx%d | decode %.1f ms\n", buf.size(), w, h, ms(t0, t1));
         return 0;
     }
-    if (buf.size() >= 12 && std::memcmp(buf.data(), "GSP1", 4) == 0) {   // uint16 H, W, float32 lam, coded pixels
+    if (buf.size() >= 12 && std::memcmp(buf.data(), "GSP", 3) == 0 && (buf[3] == '1' || buf[3] == '2')) {   // uint16 H, W, float32 lam, coded pixels
         uint16_t h16, w16;
         std::memcpy(&h16, buf.data() + 4, 2);
         std::memcpy(&w16, buf.data() + 6, 2);
@@ -109,10 +109,51 @@ int main(int argc, char** argv) {
         std::vector<int32_t> ids(size_t(h16) * w16);
         gsq::detail::Decoder d(buf.data() + 12, buf.size() - 12);
         gsr::detail::MixIO io{&d};
-        gspal::walk(io, h16, w16, px.data(), ids.data(), 0.0);
+        gspal::walk(io, h16, w16, px.data(), ids.data(), 0.0, buf[3] - '0', nullptr);
         auto t1 = clk::now();
         write_png(argv[2], px, w16, h16);
-        std::printf("GSP1, %zu bytes -> %dx%d | decode %.1f ms\n", buf.size(), int(w16), int(h16), ms(t0, t1));
+        std::printf("GSP%c, %zu bytes -> %dx%d | decode %.1f ms\n", char(buf[3]), buf.size(), int(w16), int(h16), ms(t0, t1));
+        return 0;
+    }
+    if (buf.size() >= 10 && std::memcmp(buf.data(), "GSH1", 4) == 0) {   // hybrid: gsimg/hybrid.py
+        uint16_t h16, w16;
+        std::memcpy(&h16, buf.data() + 4, 2);
+        std::memcpy(&w16, buf.data() + 6, 2);
+        const int H = h16, W = w16, tile = buf[8], kind = buf[9];
+        const int th = (H + tile - 1) / tile, tw = (W + tile - 1) / tile;
+        size_t o = 10;
+        std::vector<uint8_t> skip(size_t(H) * W, uint8_t(kind == 1));
+        if (kind == 2) {
+            for (int ty = 0; ty < th; ++ty)
+                for (int tx = 0; tx < tw; ++tx) {
+                    const int b = ty * tw + tx;
+                    if (!((buf[o + size_t(b / 8)] >> (7 - b % 8)) & 1)) continue;
+                    for (int y = ty * tile; y < std::min(H, (ty + 1) * tile); ++y)
+                        for (int x = tx * tile; x < std::min(W, (tx + 1) * tile); ++x) skip[size_t(y) * W + x] = 1;
+                }
+            o += size_t(th * tw + 7) / 8;
+        }
+        uint32_t n;
+        std::memcpy(&n, buf.data() + o, 4);
+        o += 4;
+        std::vector<uint8_t> px(size_t(H) * W * 3, 0);
+        if (n) {
+            std::vector<int32_t> ids(size_t(H) * W);
+            gsq::detail::Decoder d(buf.data() + o + 12, n - 12);
+            gsr::detail::MixIO io{&d};
+            gspal::walk(io, H, W, px.data(), ids.data(), 0.0, buf[o + 3] - '0', kind == 2 ? skip.data() : nullptr);
+        }
+        if (o + n < buf.size()) {
+            int w, h;
+            std::vector<uint8_t> photo;
+            try { photo = gsr::decode(std::vector<uint8_t>(buf.begin() + long(o + n), buf.end()), &w, &h); }
+            catch (const std::exception& e) { std::cerr << e.what() << "\n"; return 1; }
+            for (size_t i = 0; i < skip.size(); ++i)
+                if (skip[i]) std::memcpy(&px[i * 3], &photo[i * 3], 3);
+        }
+        auto t1 = clk::now();
+        write_png(argv[2], px, W, H);
+        std::printf("GSH1, %zu bytes -> %dx%d | decode %.1f ms\n", buf.size(), W, H, ms(t0, t1));
         return 0;
     }
     gsq::Blobs B;

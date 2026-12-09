@@ -16,7 +16,8 @@ What you get from storing shapes:
 
 > **Status (9 Dec 2026):** works end to end, from encoder to file to decoders (Python, Rust, C++). Compared at equal quality against AVIF and JPEG XL, today's best image formats:
 > - **Rendered and artistic images:** **10–50% smaller** than the best of them at high quality; on some, none of them reaches our quality at any size.
-> - **Screenshots, UI, charts (GSP1 colour-index coder):** **31–60% smaller than AVIF** and 56–91% smaller than JPEG XL at the same quality on the four test screenshots. Lossless, the files are also smaller than PNG, WebP (method 6) and JPEG XL (effort 9): 1.8–6.4 KB against 2.8–11.4 KB. Before it, the blob files were about AVIF's size on text and 2–4× AVIF on UI ([details](docs/FOLLOWUP.md#gsp1-a-colour-index-coder-for-screenshots-9-december)). Honest catch: the test screenshots are synthetic (drawn by `make_tests.py`); real ones are untested.
+> - **Screenshots, UI, charts (GSP2 colour-index coder):** on 8 screenshots drawn by real renderers (Qt widgets with Windows fonts, matplotlib charts; `make_screens.py`), **54% smaller than AVIF** on average and 75% smaller than JPEG XL at the same quality; code and document views are about 80% smaller. Lossless, they are 15% smaller than the better of WebP and JPEG XL on average (smaller on 7 of 8). On the 4 synthetic screenshots: 38–78% smaller than AVIF. Before it, the blob files were about AVIF's size on text and 2–4× AVIF on UI ([details](docs/FOLLOWUP.md#real-screenshots-a-match-model-and-one-encoder-for-every-picture-9-december-evening)).
+> - **One encoder for every picture (GSH1):** sends photo tiles to the transform coder and the rest to the colour-index coder, choosing the split per picture. It is **smaller than AVIF on all 18 test pictures**: screenshots −65%, a dashboard with a photo inside −33%, Kodak photos −19%, open pictures −21%.
 > - **Natural photos:** blobs alone are 2.2× AVIF's size on Kodak. Our own residual coder with 4×4–32×32 transforms and a context-mixing entropy coder (GSRC) is **16.6% smaller than AVIF and 28.6% smaller than JPEG XL** over all 24 Kodak photos (smaller than both on all 24), both at their default encoder settings, and 2.3% smaller than a slow AVIF encode (speed 2) on the tuning pictures. It is also smaller than AVIF on all 8 held-out open pictures (−15.0%), the 1918 poster included. Honest catch: on photos this comes from the coder with *no* blob base; the blobs do not help there ([details](docs/FOLLOWUP.md#gsrb--gsrc-44-transforms-9-december)).
 
 The [1 December follow-up](docs/FOLLOWUP.md#1-december-2026-follow-up) adds a native coder, faster quantisation training, a better training rate model and gradient boxes, and records five ideas that did not pay off. The [30 November follow-up](docs/FOLLOWUP.md) covers the GSQ5 compact header, GPU quantization, rounded and gradient boxes, photo residuals, spatial attribute coding, and a Cool-chic 5.0 comparison.
@@ -102,13 +103,14 @@ flowchart TB
     G8[GSR8 causal activity context:<br/>photos −9.7% vs AVIF,<br/>−22.4% vs JPEG XL<br/>(+6% vs slow AVIF)]:::done
     GA[GSRA context-mixing coder:<br/>photos −16.2% vs AVIF,<br/>−28.3% vs JPEG XL,<br/>−1.9% vs slow AVIF]:::done
     GC[GSRC 4×4 transforms:<br/>photos −16.6% vs AVIF,<br/>open pictures −15.0% (8/8),<br/>−2.3% vs slow AVIF]:::done
-    GP[GSP1 colour-index coder:<br/>screenshots −31 to −60% vs AVIF,<br/>lossless below PNG/WebP/JPEG XL]:::done
-    N4[Next · Make blobs pay on photos;<br/>real screenshots; pick the coder per picture]:::next
+    GP[GSP colour-index coder:<br/>screenshots −54% vs AVIF (real renderers),<br/>lossless below WebP/JPEG XL]:::done
+    GH[GSH1 one encoder for all:<br/>smaller than AVIF on 18/18,<br/>screenshots −65%, photos −19%]:::done
+    N4[Next · Make blobs pay on photos;<br/>per-area choice instead of per picture]:::next
     X1[Tried and dropped:<br/>codebook hopping, 2-stage codebooks,<br/>neighbour, colour, tile and spatial context,<br/>learned blob shapes, short fits,<br/>texture pyramid, half-size warm start,<br/>AVIF residual and AVIF+blobs hybrids,<br/>intra prediction, chroma from luma]:::drop
 
     I --> V1 --> V2 --> V5 --> V6
     V5 --> S1
-    V6 --> SY --> BX --> FU --> D1 --> D2 --> G4 --> G6 --> G8 --> GA --> GC --> GP --> NOW
+    V6 --> SY --> BX --> FU --> D1 --> D2 --> G4 --> G6 --> G8 --> GA --> GC --> GP --> GH --> NOW
     V6 --> SP --> FU
     V2 -.- X1
     NOW -.-> N4
@@ -131,11 +133,11 @@ flowchart TB
 | 3D renders, glossy or colourful art | ✅ **11–50% smaller** than AVIF at high quality; JPEG XL is far behind on these. At low quality AVIF wins. |
 | Smooth photos (sky, landscape) | ➖ ours 7–21% bigger than JPEG XL at high quality; AVIF much smaller at low quality |
 | Natural camera photos | ❌ blobs alone 20–70% bigger than the best of them; ✅ the GSRC residual coder without blobs is 16.6% smaller than default-speed AVIF and 29% smaller than JPEG XL on Kodak, and 2.3% smaller than slow (speed 2) AVIF; ❌ blob bases add nothing on photos |
-| Text documents | ✅ GSP1: 57% smaller than AVIF, 56% smaller than JPEG XL; lossless 4.2 KB vs JPEG XL 5.3 KB (synthetic test picture) |
-| UI screens, charts | ✅ GSP1: 31–60% smaller than AVIF, 80–91% smaller than JPEG XL; lossless smaller than WebP and JPEG XL (synthetic test pictures) |
+| Text documents | ✅ GSP2: document view 81% smaller than AVIF, 80% smaller than JPEG XL (real renderer); lossless 13 KB vs WebP 20 KB |
+| UI screens, charts | ✅ GSP2: 41–81% smaller than AVIF on 7 of 8 real-renderer screenshots; with a photo inside, GSH1 −33% |
 
 Two honest caveats:
-- **Lossless on synthetic screenshots.** Lossless JPEG XL and WebP store the test screenshots in 2.8–11 KB, smaller than any blob or residual file above about 35 dB. GSP1 (lossless) is smaller still: 1.8–6.4 KB. GSP1 is the wrong tool for photos (+86% to +176% vs AVIF on Kodak), so a picture needs the right coder; nothing picks one automatically yet. GSP1 stores pixels, not shapes: the blob file is still the one with a parts list that draws at any size.
+- **Lossless screenshots.** GSP2 stores the 8 real-renderer screenshots 15% smaller than the better of WebP (method 6) and JPEG XL (effort 9) on average; it loses only on the one with a photo inside. Screenshots drawn in Qt and matplotlib on one PC are still not the whole world: no ClearType colour fringes, no browser pages. GSP2 stores pixels, not shapes: the blob file is still the one with a parts list that draws at any size.
 - **Photos lose.** On the standard **Kodak set** (24 photos, 768×512, 8,000 blobs, about 33 dB) our files are 2.2× AVIF's size, 1.7× JPEG XL's, 1.9× WebP's and 1.2× JPEG's:
 
 ![Kodak: our file size against each format](docs/kodak.png)

@@ -730,12 +730,14 @@ __declspec(dllexport) void rcB_put_rdo(void* e, int dcpred, int ch, const double
 // ---- GSP1: colour-index coder (gsq_cpp/pal.hpp) ----
 extern "C" {
 // rgb: H x W x 3 picture in, the decoded picture out. Returns the number of colours.
-__declspec(dllexport) int64_t pal_put(void* e, int64_t H, int64_t W, uint8_t* rgb, int32_t* id, double lam) {
+__declspec(dllexport) int64_t pal_put(void* e, int64_t H, int64_t W, uint8_t* rgb, int32_t* id, double lam, int ver,
+                                        const uint8_t* skip) {
     EncIO io{static_cast<Enc*>(e)};
-    return gspal::walk(io, H, W, rgb, id, lam);
+    return gspal::walk(io, H, W, rgb, id, lam, ver, skip);
 }
-__declspec(dllexport) int64_t pal_get(void* d, int64_t H, int64_t W, uint8_t* rgb, int32_t* id) {
+__declspec(dllexport) int64_t pal_get(void* d, int64_t H, int64_t W, uint8_t* rgb, int32_t* id, int ver,
+                                        const uint8_t* skip) {
     DecIO io{static_cast<Dec*>(d)};
-    return gspal::walk(io, H, W, rgb, id, 0.0);
+    return gspal::walk(io, H, W, rgb, id, 0.0, ver, skip);
 }
 }

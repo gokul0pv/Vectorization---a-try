@@ -522,3 +522,55 @@ Caveats:
 - the right coder has to be chosen per picture; nothing chooses yet
 
 Next: real screenshots, an automatic choice (or GSP1 areas inside GSRC, like AV1's palette blocks), and a lossy path that plans ahead. The per-pixel choice is greedy, so at high quality a lossy file can still be bigger than the lossless one (doc at λ 2).
+
+## Real screenshots, a match model and one encoder for every picture (9 December, evening)
+
+**Real renderers.** The four test screenshots were drawn with Pillow (`make_tests.py`). `make_screens.py` now draws 8 more with real renderers, from text and numbers in the script and one public-domain NASA photo, never from anyone's screen. They go in `testimgs/real/`:
+
+- Qt 6 widgets in the Fusion style with Windows system fonts (Segoe UI, Consolas), light theme at 1×: a settings dialog, a table, a code view (Pygments colours), an HTML document, and a dashboard with a photo
+- matplotlib (Agg): line chart, bars + scatter, heat map
+
+GSP1 there (`exp_gsp_real.py`): −49.2% vs AVIF on average (smaller on 7/8) and −71% vs JPEG XL; GSRC alone is +60% vs AVIF. Lossless, GSP1 beat the better of WebP and JPEG XL on only 4/8. WebP won the table and the settings dialog, most likely with its long-range copies.
+
+**GSP2: a match model** (`gsq_cpp/pal.hpp`, `ver 2`; GSP1 files still decode). A hash of the 10 nearest decoded colour ids (else of 4) remembers where that neighbourhood last appeared. The colour that followed it is offered as one more candidate. Whether a candidate is that colour, and how long the match has held, becomes a context. Repeated glyphs, rows and icons get cheap.
+
+| Lossless | GSP1 | GSP2 |
+|---|---|---|
+| mean over 12 screenshots | | **−10.4%** |
+| doc / qt_doc / qt_table / qt_code | 4,177 / 16,992 / 23,056 / 6,841 | 3,117 / 13,434 / 18,770 / 5,845 |
+| vs the better of WebP and JPEG XL (8 real) | 0.93×, smaller on 4/8 | **0.85×, smaller on 7/8** |
+
+Lossy GSP2 vs AVIF: real renderers **−53.7%** (7/8), synthetic doc −77.6%, chart −62.7%, ui −48.5%, ui2 −38.2%. matplotlib charts gain little (−1 to −3% lossless) because anti-aliased lines make many one-off colours.
+
+**GSH1: one encoder for every picture** (`gsimg/hybrid.py`, `exp_auto.py`). 16×16 tiles marked "photo" go to GSRC; the rest go to GSP2, which treats them as outside the picture.
+
+- GSRC sees the picture with the other pixels set to grey. Grey 32×32 areas are free; areas that are only partly photo are inpainted, so tile edges stay smooth.
+- The mask costs 1 bit per tile, or 1 byte when it is all or nothing.
+- GSP's λ = 0.015 · step², so one step sets both parts.
+
+Which tiles are photo:
+
+- *at least 128 colours* (first rule): the dashboard went from +9% to −33% vs AVIF, but smooth photo areas, sky and dark sky, went to GSP (Kodak +41% vs AVIF)
+- *under 50% of pixels repeat their left or upper colour exactly*: screenshot tiles sit at 0.75–1.0 and photo tiles at 0.0–0.3. No single threshold suits everything (dashboard −33% at 0.5 but −12% at 0.7; kodim23 −20% at 0.5, −25% at 0.7)
+- so `encode_auto` tries four masks per step (0.5, 0.7, all, none) and keeps the one with the least SSE + 0.12 · step² · bits (c 0.04 broke kodim20, 0.4 lost on the poster)
+
+**Results, real files, 18 pictures, BD-rate vs AVIF** (GSH1 is smaller than AVIF on **18/18**):
+
+| Set | GSH1 | GSP2 alone | GSRC alone |
+|---|---|---|---|
+| 4 synthetic screenshots | **−65.3%** | −57% | +185% |
+| 8 real-renderer screenshots | **−65.8%** | −53.7% (dashboard +8.8%) | +60% |
+| dashboard with a photo | **−32.8%** | +8.8% | +9.1% |
+| 3 Kodak photos | **−19.0%** | +122% | −16.6% |
+| poster / tiles / Moon | **−9.3% / −9.9% / −44.3%** | +6.0% / +3.0% / +210% | −0.3% / −6.7% / −44.9% |
+
+Like-for-like curves of GSH1 against the coder it mostly uses:
+
+- pure screenshots: 0–3% worse than GSP2 alone (header, and a λ chosen by the hybrid)
+- Kodak: 7–18% better than GSRC alone, because some flat tiles, such as white overexposed parts, go to GSP2
+
+GSH1's vs-AVIF numbers on screenshots are better than GSP2's mainly because its λ mapping reaches higher qualities, which changes the BD range.
+
+Python and C++ decode exactly the same pixels for GSP1, GSP2 and GSH1 (`test_gsp.py`: mask none / some / all, odd sizes). Encoding tries up to 4 masks, so it takes about 4× as long.
+
+Next: choose per 32×32 area instead of per picture; ClearType screenshots and browser pages; non-greedy lossy GSP.
